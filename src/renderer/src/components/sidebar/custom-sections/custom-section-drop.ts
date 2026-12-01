@@ -225,9 +225,9 @@ function getBeforeKey(args: SectionDropArgs, target: SectionDropTarget): string 
   }
   const members = new Set(section.members)
   // Why: the drag groups and the preview anchor already hold host identities, the same keys the section stores.
-  const shownKeys = args.ctx.worktreeDragUnitGroups.find(
-    (group) => group.key === target.groupKey
-  )?.worktreeIds
+  const shownKeys = args.ctx
+    .getWorktreeDragUnitGroups()
+    .find((group) => group.key === target.groupKey)?.worktreeIds
   const anchorKey = target.preview.dropAnchorId
   const shownFromLine = shownKeys
     ? shownKeys.slice(target.preview.dropIndex)

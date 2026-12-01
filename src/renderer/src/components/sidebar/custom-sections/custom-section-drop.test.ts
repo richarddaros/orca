@@ -172,10 +172,10 @@ function makeCtx(overrides: Partial<WorktreeDropCommitContext> = {}): WorktreeDr
   return {
     scrollRef: { current: container },
     workspaceStatuses: [],
-    worktreeDragGroups: [],
+    getWorktreeDragGroups: () => [],
     // Like the real producer: members are host identities and `worktreeIds` lists unit leaders only; a lineage
     // child (`local|c`) rides inside its parent's unit. `ssh:box|b` is a twin of the stored member `local|b`.
-    worktreeDragUnitGroups: [
+    getWorktreeDragUnitGroups: () => [
       {
         key: 'custom-section:s1',
         worktreeIds: ['local|z', 'ssh:box|b', 'local|b'],
@@ -539,7 +539,7 @@ describe('custom section drop', () => {
     vi.spyOn(pinnedCard, 'getBoundingClientRect').mockReturnValue(rect(300, 355))
     pointAt(pinnedCard)
     const ctx = makeCtx({
-      worktreeDragUnitGroups: [
+      getWorktreeDragUnitGroups: () => [
         {
           key: 'pinned',
           worktreeIds: ['local|p'],
@@ -608,7 +608,7 @@ describe('custom section drop', () => {
   it('anchors the drop on the shown card when the section has no drag units', () => {
     pointAt(sectionCard)
     const ctx = makeCtx({
-      worktreeDragUnitGroups: [],
+      getWorktreeDragUnitGroups: () => [],
       computeWorktreeGroupDrop: () => ({
         dropIndex: 1,
         dropIndicatorY: 120,
@@ -646,7 +646,7 @@ describe('custom section drop', () => {
       item('q', 'repo:r1')
     ])
     const ctx = makeCtx({
-      worktreeDragUnitGroups,
+      getWorktreeDragUnitGroups: () => worktreeDragUnitGroups,
       computeWorktreeGroupDrop: ({ groupKey }) =>
         groupKey === 'pinned'
           ? {
@@ -688,7 +688,7 @@ describe('custom section drop', () => {
       item('q', 'repo:r1', 'ssh:box')
     ])
     const ctx = makeCtx({
-      worktreeDragUnitGroups,
+      getWorktreeDragUnitGroups: () => worktreeDragUnitGroups,
       computeWorktreeGroupDrop: ({ groupKey }) =>
         groupKey === 'pinned'
           ? {
