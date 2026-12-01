@@ -55,6 +55,7 @@ describe('custom sections on the phone list', () => {
     const served = ProjectSectionCatalogSchema.parse(JSON.parse(JSON.stringify(catalog)))
     const rows = projectCustomSectionsOntoPs(result, state).worktrees.map(toPhone)
     return buildSections(
+      (_key, fallback) => fallback,
       rows,
       'manual',
       { ...NO_WORKSPACE_ROW_FILTERS },
