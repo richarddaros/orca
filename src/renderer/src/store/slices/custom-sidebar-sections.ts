@@ -36,7 +36,10 @@ export type CustomSidebarSectionsSlice = {
   /** Null until the first section action, so a desktop that never used sections keeps upstream rows; always null on web. */
   customSidebarSections: CustomSidebarSectionsState | null
   customSectionDialog: CustomSectionDialog | null
-  hydrateCustomSidebarSections: (value: unknown, source: 'startup' | 'sync') => void
+  hydrateCustomSidebarSections: (
+    value: unknown,
+    source: 'startup' | 'startup-fallback' | 'sync'
+  ) => void
   createCustomSection: (
     name: string,
     firstMember?: CustomSectionWorkspace
@@ -121,8 +124,13 @@ export const createCustomSidebarSectionsSlice: StateCreator<
     customSidebarSections: null,
     customSectionDialog: null,
     hydrateCustomSidebarSections: (value, source) => {
-      // Why: an absent field means sections were never used; stay inactive instead of freezing Pinned.
-      if (isPairedWebClientWindow() || value === undefined || value === null) {
+      // Why: an absent field (or degraded startup fallback) keeps sections inactive instead of freezing Pinned.
+      if (
+        source === 'startup-fallback' ||
+        isPairedWebClientWindow() ||
+        value === undefined ||
+        value === null
+      ) {
         return
       }
       // Why: a sync echo of an older write must not undo a newer local edit still in flight.

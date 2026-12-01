@@ -216,4 +216,15 @@ describe('custom sidebar sections slice', () => {
     expect(await store.getState().createCustomSection('MCF')).toBeNull()
     expect(uiGet).not.toHaveBeenCalled()
   })
+
+  it('ignores degraded startup-fallback hydration so sections stay inactive until disk read', () => {
+    const store = createTestStore()
+    store
+      .getState()
+      .hydrateCustomSidebarSections(
+        { version: 1, sections: [{ id: 's1', name: 'MCF', members: [] }] },
+        'startup-fallback'
+      )
+    expect(store.getState().customSidebarSections).toBeNull()
+  })
 })
