@@ -227,4 +227,15 @@ describe('custom sidebar sections slice', () => {
       )
     expect(store.getState().customSidebarSections).toBeNull()
   })
+
+  it('ignores startup-fallback when routed through withCustomSectionsHydration', () => {
+    const store = createTestStore()
+    const ui: Partial<PersistedUIState> = {
+      customSidebarSections: { version: 1, sections: [{ id: 's1', name: 'MCF', members: [] }] }
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the sections field is exercised; other persisted UI fields keep defaults.
+    store.getState().hydratePersistedUI(ui as PersistedUIState, 'startup-fallback')
+    expect(store.getState().customSidebarSections).toBeNull()
+    expect(store.getState().persistedUIReady).toBe(true)
+  })
 })

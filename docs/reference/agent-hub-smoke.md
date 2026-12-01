@@ -16,11 +16,11 @@ pnpm run smoke:agent-hub
 
 The default routes are:
 
-| Engine | Command | Capability checked |
-| --- | --- | --- |
-| `orca` | current Node + `out/cli/index.js --help` | built CLI entrypoint responds |
-| `opencode` | `opencode --version` | installed OpenCode binary responds |
-| `deepseek-harness` | `dsh --version` | installed DSH launcher responds |
+| Engine             | Command                                  | Capability checked                 |
+| ------------------ | ---------------------------------------- | ---------------------------------- |
+| `orca`             | current Node + `out/cli/index.js --help` | built CLI entrypoint responds      |
+| `opencode`         | `opencode --version`                     | installed OpenCode binary responds |
+| `deepseek-harness` | `dsh --version`                          | installed DSH launcher responds    |
 
 The local DSH checkout is not installed globally. To probe the checked-out
 runtime without changing `PATH`, use its package launcher explicitly:

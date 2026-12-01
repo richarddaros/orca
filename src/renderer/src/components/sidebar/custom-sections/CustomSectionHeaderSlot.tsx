@@ -14,9 +14,11 @@ import { useShownCustomSidebarSections } from './use-shown-custom-sidebar-sectio
  */
 export function CustomSectionHeaderSlot({
   agentsViewActive,
+  inboxShowing = false,
   preserveWorkspaceBoardOpen
 }: {
   agentsViewActive: boolean
+  inboxShowing?: boolean
   preserveWorkspaceBoardOpen: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -24,6 +26,10 @@ export function CustomSectionHeaderSlot({
   const ready = useShownCustomSidebarSections() !== null
   if (isPairedWebClientWindow()) {
     return null
+  }
+  // Why: inbox hides project buttons without reserving width, but dialogs still serve cards in other panels.
+  if (inboxShowing) {
+    return <CustomSectionDialogHost />
   }
   const label = t('customSections.newSection', 'New section')
   return (

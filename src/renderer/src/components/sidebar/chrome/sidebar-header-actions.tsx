@@ -132,9 +132,13 @@ export function SidebarHeaderActions({
           />
         )}
       </div>
+      <CustomSectionHeaderSlot
+        agentsViewActive={agentsViewActive}
+        inboxShowing={inboxShowing}
+        preserveWorkspaceBoardOpen
+      />
       {inboxShowing ? null : (
         <>
-          <CustomSectionHeaderSlot agentsViewActive={agentsViewActive} preserveWorkspaceBoardOpen />
           <AddProjectButton
             preserveWorkspaceBoardOpen
             onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}

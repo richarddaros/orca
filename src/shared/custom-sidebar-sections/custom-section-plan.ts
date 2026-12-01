@@ -86,7 +86,7 @@ export function createCustomSectionPlan(
   if (!state) {
     return NO_CUSTOM_SECTIONS
   }
-  const rows = inputs.worktrees
+  let rows: readonly Worktree[] = inputs.worktrees
   const repoOf =
     inputs.repoOfWorktree ?? ((worktree: Worktree) => inputs.repoMap.get(worktree.repoId))
   let occurrencePlan: WorktreeOccurrencePlan<Worktree> | null = null
@@ -278,6 +278,9 @@ export function createCustomSectionPlan(
     renderableFolders: (folderWorkspaces, projectGroups) =>
       withoutFolderMembers(getRenderableFolderWorkspaces(folderWorkspaces, projectGroups)),
     build: (args) => {
+      // Why: folders.withPlacedRows drops hidden-project rows with no shown folder above; sections must match.
+      const placedIdentities = new Set(args.rows.map(identityOf))
+      rows = inputs.worktrees.filter((row) => placedIdentities.has(identityOf(row)))
       const plan = buildWorktreeOccurrencePlan({
         ...args,
         sectionsOf: (placement) => {

@@ -3,6 +3,7 @@ import type { Repo } from '../repository/repo-types'
 import type { WorktreeLineage } from '../worktree/lineage-types'
 import type { Worktree } from '../worktree/types'
 import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
+import { indexHiddenProjects, type HiddenProjects } from '../project/catalog/hidden-projects'
 import { planSidebarRows } from '../sidebar-list/sidebar-row-plan'
 import type { Row, WorktreeGroupBy } from '../sidebar-list/row-types'
 import { cloneDefaultWorkspaceStatuses } from '../workspace/status/workspace-statuses'
@@ -67,13 +68,16 @@ function rowsFor(
     sections?: CustomSidebarSectionsState | null
     lineageById?: Record<string, WorktreeLineage>
     collapsed?: string[]
+    extraRepos?: Repo[]
+    hiddenProjects?: HiddenProjects
   } = {}
 ): Row[] {
+  const repos = [repo, ...(options.extraRepos ?? [])]
   return planSidebarRows({
     groupBy: options.groupBy ?? 'repo',
     sortBy: 'name',
     worktrees,
-    repoMap: new Map([[repo.id, repo]]),
+    repoMap: new Map(repos.map((candidate) => [candidate.id, candidate])),
     prGroupOf: () => 'in-progress',
     workspaceStatuses: cloneDefaultWorkspaceStatuses(),
     projectOrderBy: 'manual',
@@ -89,7 +93,8 @@ function rowsFor(
     defaultHostId: 'local',
     pinnedDisplayPolicy: 'single-location',
     filterRepoIds: [],
-    customSidebarSections: options.sections
+    customSidebarSections: options.sections,
+    hiddenProjects: options.hiddenProjects
   }).render(new Set(options.collapsed ?? []))
 }
 
@@ -251,5 +256,28 @@ describe('custom sidebar sections in planSidebarRows', () => {
     )
     expect(header?.type === 'header' && header.count).toBe(1)
     expect(sectionSummary(rows)).not.toContain(`gamma@${getCustomSectionGroupKey('mcf')}`)
+  })
+
+  it('omits hidden-project worktrees dropped by folders.withPlacedRows from custom sections', () => {
+    const hiddenRepo: Repo = {
+      id: 'repo-hidden',
+      path: '/tmp/hidden',
+      displayName: 'hidden',
+      badgeColor: '#000000',
+      addedAt: 0,
+      hiddenAt: 1
+    }
+    const hiddenWorktree = makeWorktree('secret', { repoId: hiddenRepo.id })
+    const state = sections([PINNED_CUSTOM_SECTION_ID, '', []], ['mcf', 'MCF', [hiddenWorktree]])
+    const rows = rowsFor([hiddenWorktree, gamma], {
+      sections: state,
+      extraRepos: [hiddenRepo],
+      hiddenProjects: indexHiddenProjects([repo, hiddenRepo], 'local')
+    })
+    const header = rows.find(
+      (row) => row.type === 'header' && row.key === getCustomSectionGroupKey('mcf')
+    )
+    expect(header?.type === 'header' && header.count).toBe(0)
+    expect(sectionSummary(rows)).not.toContain(`secret@${getCustomSectionGroupKey('mcf')}`)
   })
 })
