@@ -2,7 +2,7 @@
 
 import type React from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
@@ -12,6 +12,11 @@ import { SidebarHeaderActions } from '../chrome/sidebar-header-actions'
 import WorktreeContextMenu from '../workspace-actions/context-menu/WorktreeContextMenu'
 
 const declineConfirmation = async (): Promise<boolean> => false
+
+// The popup loads lazily on first right-click; a cold import must not count against findByRole's 1 s wait.
+beforeAll(async () => {
+  await import('../workspace-actions/context-menu/WorktreeContextMenuPopup')
+})
 
 afterEach(() => {
   cleanup()

@@ -21,7 +21,6 @@ import {
   stopRepoHeaderKeyboardToggle,
   stopRepoHeaderMenuEvent
 } from '../worktree-list/rows/header-event-guards'
-import { ProjectHeaderActions } from '../worktree-list/rows/ProjectHeaderActions'
 import { getCustomSectionDisplayName } from './custom-section-display-name'
 import { useShownCustomSidebarSections } from './use-shown-custom-sidebar-sections'
 
@@ -143,7 +142,7 @@ export function CustomSectionHeaderMenu({
 
 /**
  * Fork: a section header's lead control (`group` is its group key) followed by its ⋯ menu.
- * Pinned has no upstream actions slot, so its pair renders `inline` beside the title; the rest in the slot.
+ * Pinned has no actions slot upstream, so its pair renders `inline` beside the title; the rest in the slot.
  */
 export function CustomSectionMenu({
   group,
@@ -159,14 +158,10 @@ export function CustomSectionMenu({
   if (inline !== (group === PINNED_GROUP_KEY)) {
     return null
   }
-  // Why: the menu is desktop-only; an empty actions slot would still paint on hover.
-  const menu = isPairedWebClientWindow() ? null : (
-    <CustomSectionHeaderMenu headerKey={group} label={label} />
-  )
   return (
     <>
       {lead}
-      {inline && menu ? <ProjectHeaderActions>{menu}</ProjectHeaderActions> : menu}
+      <CustomSectionHeaderMenu headerKey={group} label={label} />
     </>
   )
 }
