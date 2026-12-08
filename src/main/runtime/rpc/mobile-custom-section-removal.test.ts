@@ -205,7 +205,11 @@ describe('worktree.rm', () => {
       ...runtime,
       getRuntimeId: () => 'test-runtime',
       listRepos: () => [],
-      showManagedWorktree: async () => ({ hostId: 'local' }),
+      resolveWorktreeRemovalTarget: async () => ({
+        id: 'real-repo::/work/a',
+        repoId: 'real-repo',
+        path: '/work/a'
+      }),
       removeManagedWorktree
     } as unknown as OrcaRuntimeService
     return {
