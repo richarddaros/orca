@@ -61,6 +61,7 @@ import {
   createCustomSidebarSectionsSlice,
   withCustomSectionsHydration
 } from '../slices/custom-sidebar-sections'
+import { createTeammateViewSlice } from '../slices/teammate-view/teammate-view-slice'
 import '@/i18n/i18n'
 import { withEditorBufferRecords } from '../slices/editor/buffers/editor-buffer-record-lifecycle'
 import { withAgentConversationRetention } from '../slices/agent-status/conversation/agent-conversation-retention'
@@ -133,6 +134,7 @@ export function createTestStore(
         ...createStructuredChatCompanionWritesSlice(...a),
         ...createWorkspaceAttentionSlice(...a),
         ...createEphemeralVmLifecycleSlice(...a),
+        ...createTeammateViewSlice(...a),
         ...createCustomSidebarSectionsSlice(...a)
       }),
       true

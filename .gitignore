@@ -106,7 +106,6 @@ docs/**
 !docs/styleguide/**
 !docs/agents-md-refs/
 !docs/agents-md-refs/**
-!docs/agent-skill-sharing-implementation-checklist.md
 !docs/mobile-terminal-shortcut-bar.md
 # Fork richarddaros: documentação do hub de agentes
 !docs/reference/agent-hub-smoke.md

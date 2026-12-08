@@ -21,11 +21,17 @@ import {
   stopRepoHeaderKeyboardToggle,
   stopRepoHeaderMenuEvent
 } from '../worktree-list/rows/header-event-guards'
+import { ProjectHeaderActions } from '../worktree-list/rows/ProjectHeaderActions'
 import { getCustomSectionDisplayName } from './custom-section-display-name'
 import { useShownCustomSidebarSections } from './use-shown-custom-sidebar-sections'
 
 export function isCustomSectionHeaderKey(key: string): boolean {
   return getCustomSectionIdFromGroupKey(key) !== null
+}
+
+/** Headers whose rows the user files (Pinned and user sections); they collapse like project headers. */
+export function isSection(key: string): boolean {
+  return key === PINNED_GROUP_KEY || isCustomSectionHeaderKey(key)
 }
 
 function SectionActionsMenu({
@@ -133,4 +139,34 @@ export function CustomSectionHeaderMenu({
     return null
   }
   return <SectionActionsMenu sectionId={sectionId} label={label} />
+}
+
+/**
+ * Fork: a section header's lead control (`group` is its group key) followed by its ⋯ menu.
+ * Pinned has no upstream actions slot, so its pair renders `inline` beside the title; the rest in the slot.
+ */
+export function CustomSectionMenu({
+  group,
+  label,
+  lead,
+  inline = false
+}: {
+  group: string
+  label: string
+  lead: React.ReactNode
+  inline?: boolean
+}): React.JSX.Element | null {
+  if (inline !== (group === PINNED_GROUP_KEY)) {
+    return null
+  }
+  // Why: the menu is desktop-only; an empty actions slot would still paint on hover.
+  const menu = isPairedWebClientWindow() ? null : (
+    <CustomSectionHeaderMenu headerKey={group} label={label} />
+  )
+  return (
+    <>
+      {lead}
+      {inline && menu ? <ProjectHeaderActions>{menu}</ProjectHeaderActions> : menu}
+    </>
+  )
 }

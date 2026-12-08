@@ -19,6 +19,8 @@ import {
   WorktreeListParams,
   WorktreePsParams
 } from '../../../../../shared/rpc-contract/workspaces/worktree-params'
+import { teammateWorkspaceLists } from '../../../../bots/team-share/teammate-workspace-view'
+import { callerTabPerson } from '../../../../bots/team-share/teammate-rules'
 
 const worktreePsRowHashes = new WorktreeCatalogRowHashes()
 
@@ -26,26 +28,33 @@ export const WORKTREE_CATALOG_METHODS = [
   defineMethod({
     name: 'worktree.ps',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorktreePsParams,
     handler: async (params, context) => {
       const pendingAtScan = snapshotPendingWorktreeRemovals()
+      const teammate = await teammateWorkspaceLists(context)
+      const listed = markWorktreePsOtherClientRows(
+        projectWorktreePsRemovals(
+          await context.runtime.getWorktreePs(
+            // A teammate's page is cut after filtering, so the owner's rows never use it up.
+            teammate ? Number.MAX_SAFE_INTEGER : params.limit,
+            supportsWorktreeVisibilitySourceDefaults(
+              context,
+              params.supportsWorktreeVisibilitySourceDefaults
+            ),
+            params.includeAgentWait === true,
+            undefined,
+            { viewer: callerTabPerson(context.callerScope) }
+          ),
+          context,
+          pendingAtScan
+        ),
+        context
+      )
+      // Before snapshotting, so a teammate's deltas are taken against their own rows.
       // Why: sections file rows before the snapshot id or row delta is computed, so a poll compares what the phone sees.
       const result = projectWorktreePsCustomSections(
-        markWorktreePsOtherClientRows(
-          projectWorktreePsRemovals(
-            await context.runtime.getWorktreePs(
-              params.limit,
-              supportsWorktreeVisibilitySourceDefaults(
-                context,
-                params.supportsWorktreeVisibilitySourceDefaults
-              ),
-              params.includeAgentWait === true
-            ),
-            context,
-            pendingAtScan
-          ),
-          context
-        ),
+        teammate ? teammate.psRows(listed, params.limit) : listed,
         context
       )
       // Why: legacy callers keep exact activity; only snapshot pollers are coarsened.
@@ -75,6 +84,7 @@ export const WORKTREE_CATALOG_METHODS = [
   defineMethod({
     name: 'worktree.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorktreeListParams,
     handler: async (params, context) => {
       const pendingAtScan = snapshotPendingWorktreeRemovals()
@@ -92,12 +102,14 @@ export const WORKTREE_CATALOG_METHODS = [
   defineMethod({
     name: 'worktree.listRetiredNames',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorktreeDetectedListParams,
     handler: async (params, { runtime }) => runtime.listRetiredWorktreeNames(params.repo)
   }),
   defineMethod({
     name: 'worktree.detectedList',
     permission: 'workspace',
+    share: 'not-shared',
     params: WorktreeDetectedListParams,
     handler: async (params, context) => {
       const pendingAtScan = snapshotPendingWorktreeRemovals()
@@ -105,7 +117,8 @@ export const WORKTREE_CATALOG_METHODS = [
         await context.runtime.listDetectedManagedWorktrees(
           params.repo,
           undefined,
-          supportsWorktreeVisibilitySourceDefaults(context)
+          supportsWorktreeVisibilitySourceDefaults(context),
+          params.acceptRepoCatalogKind === true
         ),
         context,
         pendingAtScan

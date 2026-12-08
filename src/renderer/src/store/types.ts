@@ -54,6 +54,7 @@ import type { StructuredChatCompanionWritesSlice } from './slices/agent-status/s
 import type { EphemeralVmLifecycleSlice } from './slices/ephemeral-vm/ephemeral-vm-lifecycle'
 import type { WorkspaceAttentionSlice } from './slices/workspace-attention/workspace-attention-contract'
 import type { CustomSidebarSectionsSlice } from './slices/custom-sidebar-sections'
+import type { TeammateViewSlice } from './slices/teammate-view/teammate-view-slice'
 
 export type AppState = RepoSlice &
   SparsePresetsSlice &
@@ -108,4 +109,5 @@ export type AppState = RepoSlice &
   StructuredChatCompanionWritesSlice &
   WorkspaceAttentionSlice &
   EphemeralVmLifecycleSlice &
+  TeammateViewSlice &
   CustomSidebarSectionsSlice

@@ -1,5 +1,6 @@
 import { logActiveWorkspaceChanges } from './active-workspace-change-log'
 import { bindAppRuntimeStatusStore } from './slices/runtime-status/views/app-runtime-status-binding'
+import { bindAppKeyedStores } from './keyed-subscriptions/keyed-store-sync'
 import { withStatusTransaction } from './status-transaction/status-transaction-boundary'
 import { withBrowserInitializationPresentations } from './slices/browser/hosts/browser-initialization-presentation-store'
 import { registerTerminalNoticeShutdownReader } from '@/components/terminal-pane/pty-transport/delivery/pty-notice-exit'
@@ -66,6 +67,7 @@ import {
   createCustomSidebarSectionsSlice,
   withCustomSectionsHydration
 } from './slices/custom-sidebar-sections'
+import { createTeammateViewSlice } from './slices/teammate-view/teammate-view-slice'
 import { e2eConfig } from '@/app-shell/startup/e2e-config'
 import type { createWebRuntimeSessionTerminal } from '@/runtime/hosted-terminals/creation/web-runtime-terminal-creation'
 import {
@@ -169,6 +171,7 @@ export const useAppStore = create<AppState>()(
               ...createStructuredChatCompanionWritesSlice(...a),
               ...createWorkspaceAttentionSlice(...a),
               ...createEphemeralVmLifecycleSlice(...a),
+              ...createTeammateViewSlice(...a),
               ...createCustomSidebarSectionsSlice(...a)
             }
           })
@@ -181,6 +184,7 @@ export const useAppStore = create<AppState>()(
 )
 
 bindAppRuntimeStatusStore(useAppStore)
+bindAppKeyedStores(useAppStore)
 
 registerTerminalNoticeShutdownReader(
   (ptyId) => (useAppStore.getState().pendingPtyShutdownIds[ptyId] ?? 0) > 0
