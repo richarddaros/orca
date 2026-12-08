@@ -78,6 +78,7 @@ function rowsFor(
     sortBy: 'name',
     worktrees,
     repoMap: new Map(repos.map((candidate) => [candidate.id, candidate])),
+    repos,
     prGroupOf: () => 'in-progress',
     workspaceStatuses: cloneDefaultWorkspaceStatuses(),
     projectOrderBy: 'manual',
