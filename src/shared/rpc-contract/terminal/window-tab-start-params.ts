@@ -42,7 +42,9 @@ export const windowTabStartInputParams = () => {
       .optional()
       .catch(undefined),
     /** The tab as the window drew it: main writes it inside this start, so no other start finds it unstarted. */
-    windowTabCreate: CreateTerminalTabCommand.optional().catch(undefined)
+    windowTabCreate: CreateTerminalTabCommand.optional().catch(undefined),
+    /** True only when caller accountEnv/startupAccountEnv explicitly pinned CLAUDE_CONFIG_DIR. */
+    explicitClaudeProfilePin: z.boolean().optional().catch(undefined)
   }
 }
 

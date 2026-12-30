@@ -10,9 +10,14 @@ export const FORK_LOCAL_UI_FIELDS = [
 export const PINNED_CUSTOM_SECTION_ID = 'pinned'
 
 export const CUSTOM_SECTION_KEY_PREFIX = 'custom-section:'
-const MAX_SECTIONS = 50
+export const MAX_CUSTOM_SECTIONS = 1000
+const MAX_SECTIONS = MAX_CUSTOM_SECTIONS
 const MAX_MEMBERS_PER_SECTION = 500
 export const MAX_CUSTOM_SECTION_NAME_LENGTH = 60
+
+export function normalizeCustomSectionName(name: string): string {
+  return name.trim().slice(0, MAX_CUSTOM_SECTION_NAME_LENGTH).trim()
+}
 
 /**
  * Members are host-qualified workspace keys (`getWorktreeHostIdentity` / `getFolderWorkspaceHostIdentity`).
@@ -124,7 +129,7 @@ export function addCustomSection(
       ...sections,
       {
         id: section.id,
-        name: section.name.slice(0, MAX_CUSTOM_SECTION_NAME_LENGTH),
+        name: normalizeCustomSectionName(section.name),
         members: firstMember ? [firstMember] : []
       }
     ]
@@ -136,7 +141,7 @@ export function renameCustomSection(
   sectionId: string,
   name: string
 ): CustomSidebarSectionsState {
-  const trimmed = name.trim().slice(0, MAX_CUSTOM_SECTION_NAME_LENGTH)
+  const trimmed = normalizeCustomSectionName(name)
   // Why: only Pinned may fall back to its default label; a custom section always needs a name.
   if (!trimmed && sectionId !== PINNED_CUSTOM_SECTION_ID) {
     return state

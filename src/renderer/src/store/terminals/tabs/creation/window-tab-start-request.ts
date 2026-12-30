@@ -90,6 +90,7 @@ export function windowTabStartupParams(startup: TabStartup | undefined): Record<
       : {}),
     ...(startup.env ? { env: startup.env } : {}),
     ...(startup.envToDelete ? { envToDelete: startup.envToDelete } : {}),
+    ...(startup.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
     ...(startup.launchConfig ? { launchConfig: startup.launchConfig } : {}),
     ...(startup.resumeProviderSession
       ? { resumeProviderSession: startup.resumeProviderSession }

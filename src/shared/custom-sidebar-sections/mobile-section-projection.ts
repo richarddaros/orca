@@ -27,13 +27,16 @@ export function mobileSectionRepoId(sectionId: string): string {
   return getCustomSectionGroupKey(sectionId)
 }
 
-/** The sections a header can name: Pinned stays the phone's own, and a blank name has no header to draw. */
+/** The sections a header can name: Pinned stays the phone's own, and blank or empty sections are omitted. */
 function namedUserSections(stored: unknown): CustomSidebarSection[] {
   if (stored === undefined || stored === null) {
     return []
   }
   return normalizeCustomSidebarSections(stored).sections.filter(
-    (section) => section.id !== PINNED_CUSTOM_SECTION_ID && section.name.trim() !== ''
+    (section) =>
+      section.id !== PINNED_CUSTOM_SECTION_ID &&
+      section.name.trim() !== '' &&
+      section.members.length > 0
   )
 }
 
@@ -173,9 +176,9 @@ function standInRepo(section: CustomSidebarSection): MobileProjectSectionRepo {
 }
 
 /**
- * Lists a stand-in repo per section ahead of the real ones, in stored order, so each shows as a header even
- * while empty. The catalog's projects and setups are untouched: a stand-in has no setup, so the phone groups
- * it by repo, which is how its rows arrive.
+ * Lists a stand-in repo per non-empty named section ahead of the real ones, in stored order. Empty
+ * sections are omitted. The catalog's projects and setups are untouched: a stand-in has no setup, so
+ * the phone groups it by repo, which is how its rows arrive.
  */
 export function projectCustomSectionsOntoCatalog(
   result: MobileProjectSectionsResult,

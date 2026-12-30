@@ -5,6 +5,7 @@ import type { ClaudeProfileRouter } from './claude-profile-router'
 import type { ClaudeWslProfileRouter } from '../wsl/claude-profile-wsl-router'
 import type { ClaudeAccountSelectionTarget } from '../../selection/runtime-selection'
 import type { ClaudeObservedConfigDirs } from './claude-observed-config-dirs'
+import { mergeClaudeEnvRespectingExplicitPin } from './claude-explicit-profile-pin'
 
 let installed: ClaudeProfileRouter | undefined
 
@@ -39,10 +40,11 @@ export function getClaudeWslProfileRouter(): ClaudeWslProfileRouter | undefined 
 
 export function withClaudeProfileTerminalEnv<Env extends Record<string, string> | undefined>(
   env: Env,
-  target: ClaudeAccountSelectionTarget
+  target: ClaudeAccountSelectionTarget,
+  explicitPin = false
 ): Env | Record<string, string> {
   const profileEnv = installed?.terminalEnv(target)
-  return profileEnv ? { ...env, ...profileEnv } : env
+  return mergeClaudeEnvRespectingExplicitPin(env, profileEnv, explicitPin)
 }
 
 /** The user's CLAUDE_CONFIG_DIR from the login shell, folders Orca saw Claude use, and account homes. */

@@ -1,6 +1,6 @@
 # Seções personalizadas na sidebar (fork)
 
-<!-- updated: 2026-12-01 -->
+<!-- updated: 2026-12-30 -->
 
 Recurso só do fork `richarddaros/orca` (issue #10). Na lista **Projects** da
 sidebar, o usuário cria seções com nome (por exemplo, "MCF") e coloca nelas
@@ -49,9 +49,22 @@ essa ordem; os status continuam atualizando normalmente.
   não muda nada.
 - Workspace arquivado ou escondido por filtro some da seção e volta para o
   mesmo lugar quando aparece de novo. Subir e descer pulam os escondidos.
-- Seção vazia continua visível. Uma seção aceita até 500 workspaces; numa seção
-  cheia, mover não faz Unpin nem muda nada. Com o Pinned cheio, um Pin novo
-  aparece depois dos guardados, mas sem posição fixa.
+- Seções vazias (sem cards visíveis) ficam ocultas por padrão na sidebar
+  (`hideEmptyCustomSections = true`), mantendo até **1.000 seções** sem poluir
+  a lista. Criar seção vazia na UI continua funcionando e todas as seções
+  aparecem no submenu **Mover para seção** (com scroll `max-h-72` e filtro
+  rápido quando há mais de 8 seções). Uma seção aceita até 500 workspaces; numa
+  seção cheia, mover não faz Unpin nem muda nada. Com o Pinned cheio, um Pin
+  novo aparece depois dos guardados, mas sem posição fixa.
+- **Busca `Cmd+P`:** o nome da seção personalizada é indexado por worktree
+  (isolado por host), permitindo encontrar worktrees ativos ou dormindo pelo
+  nome da seção.
+- **RPC local-only e CLI:** os métodos `customSections.{list,create,rename,delete,assign,unassign}`
+  (acessíveis apenas no runtime local do dono, bloqueados para clientes
+  pareados, mobile e teammates) e os comandos CLI `orca section list|create|rename|delete|assign|unassign --json`,
+  `orca worktree sleep --worktree <selector> --json` e `--claude-profile <id|label|path>`
+  (em `orca agent launch` e `orca worktree create` no modo terminal) permitem
+  automação local sem vazar `customSidebarSections` para clientes pareados.
 - Workspaces apagados continuam como chaves guardadas na seção; não aparecem e
   não atrapalham a ordem.
 - **Arrasto entre grupos** (só depois do primeiro uso; antes disso o arrasto é o
@@ -158,10 +171,10 @@ cada seção como um **projeto de mentira**. Só o celular deste computador
 `isHostOwnPhone`) recebe isso. `repo.list`, o web pareado, os celulares
 delegados, os desktops pareados e a CLI continuam como antes.
 
-- `mobileRelay.projectSections` lista um projeto por seção com nome, antes dos
-  projetos reais e na ordem guardada (`id` `custom-section:<id>`, com `path`
-  próprio). Seção vazia aparece como cabeçalho vazio. Projetos e setups do
-  catálogo não mudam.
+- `mobileRelay.projectSections` lista um projeto por seção com nome **e ao menos
+  um membro**, antes dos projetos reais e na ordem guardada (`id`
+  `custom-section:<id>`, com `path` próprio). Seções vazias (sem membros) são
+  omitidas da projeção mobile. Projetos e setups do catálogo não mudam.
 - `worktree.ps` troca `repoId` e `repo` das linhas membros pelo projeto da seção
   e põe `manualOrder` pela posição guardada (o primeiro membro tem o maior
   rank, porque o sort Manual do celular ordena do maior para o menor). Os filhos

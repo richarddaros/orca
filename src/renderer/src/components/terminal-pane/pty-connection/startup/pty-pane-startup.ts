@@ -19,6 +19,7 @@ export type PtyPaneStartup = {
   startupCommandDelivery?: StartupCommandDelivery
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   launchConfig?: SleepingAgentLaunchConfig
   resumeProviderSession?: AgentProviderSessionMetadata
   /** `saved`: a resume built from saved facts, which the host refuses for a chat's conversation. */

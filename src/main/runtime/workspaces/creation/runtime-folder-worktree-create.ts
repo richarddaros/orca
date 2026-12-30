@@ -214,6 +214,7 @@ export async function createRuntimeFolderWorktree(args: {
         ...(request.startupCwd ? { cwd: request.startupCwd } : {}),
         ...paneIdentity(request.startupPaneKey),
         env: args.startup.env,
+        ...(args.startup.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
         ...(args.startup.launchConfig ? { launchConfig: args.startup.launchConfig } : {}),
         ...(args.createdWithAgent ? { launchAgent: args.createdWithAgent } : {}),
         ...(launchRuntime instanceof Error

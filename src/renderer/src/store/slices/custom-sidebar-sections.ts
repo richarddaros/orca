@@ -35,6 +35,7 @@ export type CustomSectionDialog =
 export type CustomSidebarSectionsSlice = {
   /** Null until the first section action, so a desktop that never used sections keeps upstream rows; always null on web. */
   customSidebarSections: CustomSidebarSectionsState | null
+  hideEmptyCustomSections: boolean
   customSectionDialog: CustomSectionDialog | null
   hydrateCustomSidebarSections: (
     value: unknown,
@@ -62,6 +63,7 @@ export type CustomSidebarSectionsSlice = {
     beforeKey: string | null
   ) => void
   reconcileCustomSidebarSections: (visible: readonly { key: string; isPinned: boolean }[]) => void
+  setHideEmptyCustomSections: (hide: boolean) => void
   setCustomSectionDialog: (dialog: CustomSectionDialog | null) => void
 }
 
@@ -122,6 +124,7 @@ export const createCustomSidebarSectionsSlice: StateCreator<
 
   return {
     customSidebarSections: null,
+    hideEmptyCustomSections: true,
     customSectionDialog: null,
     hydrateCustomSidebarSections: (value, source) => {
       // Why: an absent field (or degraded startup fallback) keeps sections inactive instead of freezing Pinned.
@@ -224,6 +227,7 @@ export const createCustomSidebarSectionsSlice: StateCreator<
         commit(reconcileCustomSidebarSections(current, visible))
       }
     },
+    setHideEmptyCustomSections: (hide) => set({ hideEmptyCustomSections: hide }),
     setCustomSectionDialog: (dialog) => set({ customSectionDialog: dialog })
   }
 }

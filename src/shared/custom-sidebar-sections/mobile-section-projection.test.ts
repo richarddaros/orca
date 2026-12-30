@@ -128,19 +128,20 @@ describe('projectCustomSectionsOntoPs', () => {
 })
 
 describe('projectCustomSectionsOntoCatalog', () => {
-  it('lists a stand-in repo per named section ahead of the real repos, in stored order', () => {
+  it('lists a stand-in repo per non-empty named section ahead of the real repos and omits empty sections', () => {
     const projected = projectCustomSectionsOntoCatalog(
       catalogOf(['repo-a', 'orca']),
       sectionsState(
         { id: 's1', name: 'MCF', members: [] },
         { id: 's2', name: 'Docs', members: ['|a'] },
-        { id: 's3', name: ' ', members: [] }
+        { id: 's3', name: ' ', members: ['|b'] },
+        { id: 's4', name: 'Ops', members: ['|c'] }
       )
     )
 
     expect(projected.catalog?.repos.map((repo) => [repo.id, repo.displayName])).toEqual([
-      [mobileSectionRepoId('s1'), 'MCF'],
       [mobileSectionRepoId('s2'), 'Docs'],
+      [mobileSectionRepoId('s4'), 'Ops'],
       ['repo-a', 'orca']
     ])
     expect(new Set(projected.catalog?.repos.map((repo) => repo.path)).size).toBe(3)
@@ -150,7 +151,7 @@ describe('projectCustomSectionsOntoCatalog', () => {
     const base = catalogOf(['repo-a', 'orca'])
     const projected = projectCustomSectionsOntoCatalog(
       base,
-      sectionsState({ id: 's1', name: 'MCF', members: [] })
+      sectionsState({ id: 's1', name: 'MCF', members: ['|a'] })
     )
     const parsed = ProjectSectionCatalogSchema.parse(JSON.parse(JSON.stringify(projected.catalog)))
 
@@ -160,13 +161,16 @@ describe('projectCustomSectionsOntoCatalog', () => {
     expect(parsed.projectOrderBy).toBe('manual')
   })
 
-  it('returns the same result without a catalog or sections', () => {
+  it('returns the same result without a catalog or non-empty sections', () => {
     const none: MobileProjectSectionsResult = { catalog: null }
     const base = catalogOf(['repo-a', 'orca'])
 
     expect(
-      projectCustomSectionsOntoCatalog(none, sectionsState({ id: 's', name: 'N', members: [] }))
+      projectCustomSectionsOntoCatalog(none, sectionsState({ id: 's', name: 'N', members: ['|a'] }))
     ).toBe(none)
+    expect(
+      projectCustomSectionsOntoCatalog(base, sectionsState({ id: 's', name: 'N', members: [] }))
+    ).toBe(base)
     expect(projectCustomSectionsOntoCatalog(base, undefined)).toBe(base)
     expect(projectCustomSectionsOntoCatalog(base, sectionsState())).toBe(base)
   })
@@ -213,10 +217,19 @@ describe('hasNamedCustomSections', () => {
     ['only Pinned is stored', sectionsState(), false],
     [
       'the only other section has a blank name',
-      sectionsState({ id: 's1', name: ' ', members: [] }),
+      sectionsState({ id: 's1', name: ' ', members: ['|a'] }),
       false
     ],
-    ['a named section is stored', sectionsState({ id: 's1', name: 'MCF', members: [] }), true]
+    [
+      'the only named section is empty',
+      sectionsState({ id: 's1', name: 'MCF', members: [] }),
+      false
+    ],
+    [
+      'a non-empty named section is stored',
+      sectionsState({ id: 's1', name: 'MCF', members: ['|a'] }),
+      true
+    ]
   ])('answers for the case where %s', (_label, stored, expected) => {
     expect(hasNamedCustomSections(stored)).toBe(expected)
   })

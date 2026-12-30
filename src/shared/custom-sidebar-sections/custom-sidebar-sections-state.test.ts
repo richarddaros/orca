@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_CUSTOM_SECTIONS,
   PINNED_CUSTOM_SECTION_ID,
   addCustomSection,
   deleteCustomSection,
@@ -76,6 +77,12 @@ describe('section edits', () => {
     expect(renameCustomSection(initial, 'pinned', '').sections[0].name).toBe('')
   })
 
+  it('trims trailing space created when renameCustomSection truncates at 60 characters', () => {
+    const initial = state(['pinned', []], ['mcf', []])
+    const renamed = renameCustomSection(initial, 'mcf', `${'a'.repeat(59)} suffix1234`)
+    expect(renamed.sections[1]?.name).toBe('a'.repeat(59))
+  })
+
   it('moves sections within bounds only', () => {
     const initial = state(['pinned', []], ['mcf', []])
     expect(moveCustomSection(initial, 'mcf', -1).sections.map((s) => s.id)).toEqual([
@@ -83,6 +90,21 @@ describe('section edits', () => {
       'pinned'
     ])
     expect(moveCustomSection(initial, 'mcf', 1)).toBe(initial)
+  })
+
+  it('scales to MAX_CUSTOM_SECTIONS (1000) and refuses adding past the cap', () => {
+    expect(MAX_CUSTOM_SECTIONS).toBe(1000)
+    const rawSections = [
+      { id: PINNED_CUSTOM_SECTION_ID, name: '', members: [] },
+      ...Array.from({ length: MAX_CUSTOM_SECTIONS - 1 }, (_, i) => ({
+        id: `s-${i}`,
+        name: `Section ${i}`,
+        members: []
+      }))
+    ]
+    const normalized = normalizeCustomSidebarSections({ sections: rawSections })
+    expect(normalized.sections).toHaveLength(MAX_CUSTOM_SECTIONS)
+    expect(addCustomSection(normalized, { id: 'overflow', name: 'Overflow' })).toBe(normalized)
   })
 })
 

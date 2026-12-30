@@ -34,6 +34,10 @@ import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { withCliAgentLaunchRecovery } from './agent-launch-recovery'
+import {
+  readCliClaudeProfileFlag,
+  resolveClaudeProfileAccountEnv
+} from './claude-profile-resolution'
 
 type Flags = Map<string, string | boolean>
 
@@ -48,6 +52,7 @@ export type CliAgentLaunch = {
   sessionOptions?: Record<string, string>
   operationId?: string
   surface?: AgentLaunchSurface
+  claudeProfile?: string
 }
 
 function readSurfaceFlag(flags: Flags): AgentLaunchSurface | undefined {
@@ -74,7 +79,10 @@ export function readCliAgentLaunch(
   agent: TuiAgent,
   target: { createsWorktree: boolean }
 ): CliAgentLaunch {
-  const surface = readSurfaceFlag(flags)
+  const explicitSurface = readSurfaceFlag(flags)
+  const claudeProfile = readCliClaudeProfileFlag(flags, agent, explicitSurface)
+  // Why: --claude-profile applies to terminal sessions only; force terminal so Chat defaults never ignore it.
+  const surface = explicitSurface ?? (claudeProfile ? 'terminal' : undefined)
   const checked = checkAgentLaunchModelPreferences({
     agent,
     surface,
@@ -98,6 +106,7 @@ export function readCliAgentLaunch(
   return {
     agent,
     ...(surface ? { surface } : {}),
+    ...(claudeProfile ? { claudeProfile } : {}),
     ...(operationId ? { operationId } : {}),
     ...(typeof prompt === 'string' && prompt.trim()
       ? { prompt: { text: prompt, delivery: 'submit' as const } }
@@ -174,9 +183,14 @@ export async function callAgentLaunch(
   const operationId = replaySupported
     ? (launch.operationId ?? createStructuredAgentSessionOperationId(randomUUID))
     : undefined
+  const { claudeProfile, ...launchWire } = launch
+  const accountEnv = claudeProfile
+    ? await resolveClaudeProfileAccountEnv(client, claudeProfile)
+    : undefined
   const params = {
     ...request,
-    ...launch,
+    ...launchWire,
+    ...(accountEnv ? { accountEnv } : {}),
     ...(operationId ? { operationId } : {}),
     launchSource: 'cli'
   }

@@ -1,4 +1,5 @@
 import { prepareWorktreeModelStartupInputs } from './runtime-worktree-model-startup'
+import { isExplicitClaudeProfileAccountEnv } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 import { isWslShellName } from '../../../../shared/shell/launch/local-windows-terminal-runtime'
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import { agentStartedTelemetry } from '../../../agent-launch/agent-started-telemetry'
@@ -306,7 +307,13 @@ export async function resolveWorktreeCreateAgentStartup(
   return args.startupAccountEnv
     ? {
         ...built,
-        startup: { ...built.startup, env: { ...built.startup.env, ...args.startupAccountEnv } }
+        startup: {
+          ...built.startup,
+          env: { ...built.startup.env, ...args.startupAccountEnv },
+          ...(isExplicitClaudeProfileAccountEnv(args.startupAccountEnv)
+            ? { explicitClaudeProfilePin: true }
+            : {})
+        }
       }
     : built
 }

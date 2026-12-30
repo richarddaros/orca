@@ -88,6 +88,7 @@ export type RuntimePtyController = {
     startupCommandDelivery?: WorktreeStartupLaunch['startupCommandDelivery']
     env?: Record<string, string>
     envToDelete?: string[]
+    explicitClaudeProfilePin?: boolean
     resumeProviderSession?: AgentProviderSessionMetadata
     resumeOrigin?: 'saved'
     telemetry?: WorktreeStartupLaunch['telemetry']

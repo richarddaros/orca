@@ -55,3 +55,63 @@ export function orderByRank(rows: readonly Worktree[], members: readonly string[
   )
   return [...explicit, ...rest]
 }
+
+/** Assigns visible worktrees and their lineage descendants to user sections, stopping at explicit roots. */
+export function assignCustomSectionRows(
+  rows: readonly Worktree[],
+  sectionIdByMember: ReadonlyMap<string, string>,
+  childrenByParentIdentity: ReadonlyMap<string, readonly Worktree[]>
+): Map<string, string> {
+  const visible = new Map(rows.map((row) => [identityOf(row), row]))
+  const isExplicitRoot = (row: Worktree): boolean =>
+    row.isPinned === true || sectionIdByMember.has(identityOf(row))
+  const assigned = new Map<string, string>()
+  for (const row of rows) {
+    const sectionId = sectionIdByMember.get(identityOf(row))
+    if (!sectionId || row.isPinned === true) {
+      continue
+    }
+    assigned.set(identityOf(row), sectionId)
+    const seen = new Set([identityOf(row)])
+    const pending = [...(childrenByParentIdentity.get(identityOf(row)) ?? [])]
+    while (pending.length > 0) {
+      const current = pending.pop()
+      if (!current || seen.has(identityOf(current))) {
+        continue
+      }
+      const identity = identityOf(current)
+      seen.add(identity)
+      const visibleRow = visible.get(identity)
+      if (visibleRow && isExplicitRoot(visibleRow)) {
+        continue
+      }
+      if (visibleRow) {
+        assigned.set(identity, sectionId)
+      }
+      // Why: like Pinned, walk through hidden rows so a visible grandchild still follows.
+      pending.push(...(childrenByParentIdentity.get(identity) ?? []))
+    }
+  }
+  return assigned
+}
+
+/** Groups visible rows by assigned section id in a single O(N) pass so 1000 sections avoid O(N*M) scans. */
+export function groupAssignedSectionRows(
+  rows: readonly Worktree[],
+  assigned: ReadonlyMap<string, string>
+): Map<string, Worktree[]> {
+  const grouped = new Map<string, Worktree[]>()
+  for (const row of rows) {
+    const sectionId = assigned.get(identityOf(row))
+    if (!sectionId) {
+      continue
+    }
+    const bucket = grouped.get(sectionId)
+    if (bucket) {
+      bucket.push(row)
+    } else {
+      grouped.set(sectionId, [row])
+    }
+  }
+  return grouped
+}

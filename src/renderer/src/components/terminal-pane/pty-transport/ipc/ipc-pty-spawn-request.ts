@@ -111,6 +111,7 @@ export async function spawnIpcPty(
     cwd,
     env,
     envToDelete,
+    explicitClaudeProfilePin,
     command,
     commandDelivery,
     launchConfig,
@@ -143,6 +144,9 @@ export async function spawnIpcPty(
     env: connectOptions.env ?? env,
     ...((connectOptions.envToDelete ?? envToDelete)
       ? { envToDelete: connectOptions.envToDelete ?? envToDelete }
+      : {}),
+    ...(connectOptions.explicitClaudeProfilePin === true || explicitClaudeProfilePin === true
+      ? { explicitClaudeProfilePin: true }
       : {}),
     command: connectOptions.command ?? command,
     ...((connectOptions.commandDelivery ?? commandDelivery)

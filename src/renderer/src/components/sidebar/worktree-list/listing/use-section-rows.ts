@@ -139,6 +139,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   const hostLabelById = selectHostLabels(hostOptions)
 
   const customSidebarSections = useCustomSidebarSectionsInput(worktrees)
+  const hideEmptyCustomSections = useAppStore((s) => s.hideEmptyCustomSections)
   const hostScopedGroups =
     args.workspaceHostScope !== 'all' || args.visibleWorkspaceHostIds !== null
   // Same-id registrations on two hosts: each row and project header needs its own host's.
@@ -176,6 +177,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         pinnedDisplayPolicy: args.pinnedDisplayPolicy,
         filterRepoIds: args.filterRepoIds,
         customSidebarSections,
+        hideEmptyCustomSections,
         hiddenProjects: indexHiddenProjects(repos, defaultHostId)
       }),
     [
@@ -203,7 +205,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       hostLabelById,
       args.pinnedDisplayPolicy,
       args.filterRepoIds,
-      customSidebarSections
+      customSidebarSections,
+      hideEmptyCustomSections
     ]
   )
   const effectiveCollapsedGroups = useEffectiveCollapsedGroups({

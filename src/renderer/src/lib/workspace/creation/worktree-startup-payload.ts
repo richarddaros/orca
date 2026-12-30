@@ -28,6 +28,7 @@ export type WorktreeStartupPayload = {
   command: string
   freshAgentLaunch?: FreshWorkspaceAgentLaunch
   env?: Record<string, string>
+  explicitClaudeProfilePin?: boolean
   launchConfig?: SleepingAgentLaunchConfig
   resumeProviderSession?: AgentProviderSessionMetadata
   launchToken?: string

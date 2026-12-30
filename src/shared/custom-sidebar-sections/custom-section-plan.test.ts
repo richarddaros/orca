@@ -70,6 +70,7 @@ function rowsFor(
     collapsed?: string[]
     extraRepos?: Repo[]
     hiddenProjects?: HiddenProjects
+    hideEmptyCustomSections?: boolean
   } = {}
 ): Row[] {
   const repos = [repo, ...(options.extraRepos ?? [])]
@@ -95,6 +96,7 @@ function rowsFor(
     pinnedDisplayPolicy: 'single-location',
     filterRepoIds: [],
     customSidebarSections: options.sections,
+    hideEmptyCustomSections: options.hideEmptyCustomSections,
     hiddenProjects: options.hiddenProjects
   }).render(new Set(options.collapsed ?? []))
 }
@@ -163,13 +165,25 @@ describe('custom sidebar sections in planSidebarRows', () => {
     ])
   })
 
-  it('renders sections at their stored position and keeps members out of the normal list', () => {
+  it('renders non-empty sections at their stored position, hides empty ones by default, and shows empty ones when hideEmptyCustomSections is false', () => {
     const state = sections(
       ['mcf', 'MCF', [delta, gamma]],
       [PINNED_CUSTOM_SECTION_ID, 'Fixados', [alpha, beta]],
       ['empty', 'Vazia', []]
     )
     expect(sectionSummary(rowsFor([alpha, beta, gamma, delta], { sections: state }))).toEqual([
+      `# ${getCustomSectionGroupKey('mcf')} (MCF)`,
+      `delta@${getCustomSectionGroupKey('mcf')}`,
+      `gamma@${getCustomSectionGroupKey('mcf')}`,
+      '# pinned (Fixados)',
+      'alpha@pinned',
+      'beta@pinned'
+    ])
+    expect(
+      sectionSummary(
+        rowsFor([alpha, beta, gamma, delta], { sections: state, hideEmptyCustomSections: false })
+      )
+    ).toEqual([
       `# ${getCustomSectionGroupKey('mcf')} (MCF)`,
       `delta@${getCustomSectionGroupKey('mcf')}`,
       `gamma@${getCustomSectionGroupKey('mcf')}`,
@@ -278,7 +292,18 @@ describe('custom sidebar sections in planSidebarRows', () => {
     const header = rows.find(
       (row) => row.type === 'header' && row.key === getCustomSectionGroupKey('mcf')
     )
-    expect(header?.type === 'header' && header.count).toBe(0)
+    expect(header).toBeUndefined()
     expect(sectionSummary(rows)).not.toContain(`secret@${getCustomSectionGroupKey('mcf')}`)
+
+    const rowsShowingEmpty = rowsFor([hiddenWorktree, gamma], {
+      sections: state,
+      extraRepos: [hiddenRepo],
+      hiddenProjects: indexHiddenProjects([repo, hiddenRepo], 'local'),
+      hideEmptyCustomSections: false
+    })
+    const emptyHeader = rowsShowingEmpty.find(
+      (row) => row.type === 'header' && row.key === getCustomSectionGroupKey('mcf')
+    )
+    expect(emptyHeader?.type === 'header' && emptyHeader.count).toBe(0)
   })
 })

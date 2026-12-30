@@ -135,6 +135,7 @@ export function buildPaneTransportOptions(session: ConnectPanePtySession): IpcPt
     onTypingDiscardedBeforeBind: () => notifyTerminalTypingDiscardedBeforeBind(session.deps.tabId),
     env: session.paneEnv,
     ...(session.paneStartup?.envToDelete ? { envToDelete: session.paneStartup.envToDelete } : {}),
+    ...(session.paneStartup?.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
     command: session.shouldDeliverStartupViaTerminalPaste
       ? undefined
       : session.paneStartup?.command,

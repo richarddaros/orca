@@ -21,6 +21,8 @@ export type WorktreeSetupLaunch = {
 export type WorktreeStartupLaunch = {
   command: string
   env?: Record<string, string>
+  /** True only when `startupAccountEnv` explicitly pinned `CLAUDE_CONFIG_DIR` for this launch. */
+  explicitClaudeProfilePin?: boolean
   launchConfig?: SleepingAgentLaunchConfig
   launchToken?: string
   launchAgent?: TuiAgent

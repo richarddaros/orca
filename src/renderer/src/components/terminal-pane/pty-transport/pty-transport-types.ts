@@ -206,6 +206,7 @@ export type PtyTransport = {
     commandDelivery?: 'renderer' | 'provider'
     env?: Record<string, string>
     envToDelete?: string[]
+    explicitClaudeProfilePin?: boolean
     launchConfig?: SleepingAgentLaunchConfig
     resumeProviderSession?: AgentProviderSessionMetadata
     resumeOrigin?: 'saved'
@@ -325,6 +326,7 @@ export type IpcPtyTransportOptions = {
   onPreconnectInput?: (input: PtyPreconnectInputEntry) => void
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   command?: string
   commandDelivery?: 'renderer' | 'provider'
   launchConfig?: SleepingAgentLaunchConfig

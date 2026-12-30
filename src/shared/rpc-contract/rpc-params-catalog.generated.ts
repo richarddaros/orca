@@ -407,6 +407,13 @@ import {
 import { UiSetWorkspaceNotificationMuted } from './client-ui/client-ui-notification-mute-params'
 import { FeatureInteractionIdParam, UiUpdate } from './client-ui/client-ui-params'
 import { ClientWorkspaceViewParams } from './client-ui/client-workspace-view-params'
+import {
+  CustomSectionsAssignParams,
+  CustomSectionsCreateParams,
+  CustomSectionsDeleteParams,
+  CustomSectionsRenameParams,
+  CustomSectionsUnassignParams
+} from './client-ui/custom-sections-params'
 import { SidebarSessionBeginParams } from './client-ui/sidebar-session-params'
 import {
   AbortImageUpload,
@@ -1727,6 +1734,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'connector.slackMirror.set': ConnectorSlackMirrorSet,
   'connector.slackMirror.status': ConnectorSlackMirrorStatus,
   'connector.wakeReplyPlace': ConnectorWakeReplyPlace,
+  'customSections.assign': CustomSectionsAssignParams,
+  'customSections.create': CustomSectionsCreateParams,
+  'customSections.delete': CustomSectionsDeleteParams,
+  'customSections.list': null,
+  'customSections.rename': CustomSectionsRenameParams,
+  'customSections.unassign': CustomSectionsUnassignParams,
   'desktop.openWindowInBackground': null,
   'desktopBrowserBridge.attach': DesktopBrowserBridgeAttachParams,
   'desktopBrowserBridge.downloadAbort': DesktopBrowserBridgeDownloadAbortParams,

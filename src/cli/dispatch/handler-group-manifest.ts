@@ -265,6 +265,18 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('../session-search/search.js')).SEARCH_HANDLERS
   },
   {
+    name: 'section',
+    keys: [
+      'section list',
+      'section create',
+      'section rename',
+      'section delete',
+      'section assign',
+      'section unassign'
+    ],
+    load: async () => (await import('../sections/section.js')).SECTION_HANDLERS
+  },
+  {
     name: 'ports',
     keys: ['ports'],
     load: async () => (await import('../workspace-ports/ports.js')).PORTS_HANDLERS

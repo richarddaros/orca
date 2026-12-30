@@ -85,6 +85,8 @@ export type SidebarRowPlanInputs = {
   filterRepoIds: readonly string[]
   /** Fork (richarddaros/orca): user sections; absent keeps upstream rows. */
   customSidebarSections?: CustomSidebarSectionsState | null
+  /** Fork (richarddaros/orca): omit custom sections with no visible cards; defaults to true. */
+  hideEmptyCustomSections?: boolean
   /** A hidden project's rows reach the plan only under a folder workspace; they never make its section. */
   hiddenProjects?: HiddenProjects
 }

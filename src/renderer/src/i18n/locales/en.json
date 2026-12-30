@@ -105,7 +105,10 @@
     "newSectionWithWorkspace": "New section with this workspace",
     "moveWorkspaceUp": "Move up in section",
     "moveWorkspaceDown": "Move down in section",
-    "removeFromSection": "Remove from section"
+    "removeFromSection": "Remove from section",
+    "filterSections": "Filter sections",
+    "filterSectionsPlaceholder": "Filter sections…",
+    "noMatchingSections": "No matching sections"
   },
   "osDocumentOpen": {
     "failed": "Failed to open the file."
@@ -3043,7 +3046,8 @@
       "port": "Port",
       "pr": "PR",
       "task": "Task",
-      "automationItem": "Automation"
+      "automationItem": "Automation",
+      "section": "Section"
     },
     "linearIssue": {
       "createLabel": "Create worktree from Linear issue {{value0}}: {{value1}}",
@@ -4156,7 +4160,8 @@
         "pullRequest": "Pull request",
         "mergeRequest": "Merge request",
         "linkedIssue": "Linked issue",
-        "listeningPort": "Listening port"
+        "listeningPort": "Listening port",
+        "customSection": "Custom section"
       },
       "simulator": {
         "runtime": {
