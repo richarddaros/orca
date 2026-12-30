@@ -30,6 +30,7 @@ import {
 import {
   assignCustomSectionRows,
   compareFollowers,
+  groupAssignedSectionRows,
   inDisplayOrder,
   orderByRank
 } from './custom-section-order'
@@ -113,8 +114,10 @@ export function createCustomSectionPlan(inputs: CustomSectionPlanInputs): Custom
   const folderMembers = new Map<string, RenderableFolderWorkspace>()
   const itemsBySectionId = new Map<string, Worktree[]>()
 
-  const sectionItems = (section: CustomSidebarSection, assigned: ReadonlyMap<string, string>) => {
-    const inSection = rows.filter((row) => assigned.get(identityOf(row)) === section.id)
+  const sectionItems = (section: CustomSidebarSection, inSection: readonly Worktree[]) => {
+    if (inSection.length === 0) {
+      return []
+    }
     const memberSet = new Set(section.members)
     const followers = inSection
       .filter((row) => !memberSet.has(identityOf(row)))
@@ -224,8 +227,9 @@ export function createCustomSectionPlan(inputs: CustomSectionPlanInputs): Custom
       pinnedRows.filter((row) => row.isPinned !== true).sort(compareFollowers),
       childrenByParentIdentity
     )
+    const rowsBySectionId = groupAssignedSectionRows(rows, assigned)
     for (const section of customSections) {
-      itemsBySectionId.set(section.id, sectionItems(section, assigned))
+      itemsBySectionId.set(section.id, sectionItems(section, rowsBySectionId.get(section.id) ?? []))
     }
     const natural =
       assigned.size === 0

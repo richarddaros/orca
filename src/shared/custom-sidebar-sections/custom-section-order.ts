@@ -94,3 +94,24 @@ export function assignCustomSectionRows(
   }
   return assigned
 }
+
+/** Groups visible rows by assigned section id in a single O(N) pass so 1000 sections avoid O(N*M) scans. */
+export function groupAssignedSectionRows(
+  rows: readonly Worktree[],
+  assigned: ReadonlyMap<string, string>
+): Map<string, Worktree[]> {
+  const grouped = new Map<string, Worktree[]>()
+  for (const row of rows) {
+    const sectionId = assigned.get(identityOf(row))
+    if (!sectionId) {
+      continue
+    }
+    const bucket = grouped.get(sectionId)
+    if (bucket) {
+      bucket.push(row)
+    } else {
+      grouped.set(sectionId, [row])
+    }
+  }
+  return grouped
+}

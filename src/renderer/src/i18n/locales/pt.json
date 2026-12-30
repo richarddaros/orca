@@ -42,7 +42,10 @@
     "newSectionWithWorkspace": "Nova seção com este workspace",
     "moveWorkspaceUp": "Subir na seção",
     "moveWorkspaceDown": "Descer na seção",
-    "removeFromSection": "Tirar da seção"
+    "removeFromSection": "Tirar da seção",
+    "filterSections": "Filtrar seções",
+    "filterSectionsPlaceholder": "Filtrar seções…",
+    "noMatchingSections": "Nenhuma seção encontrada"
   },
   "quickOpen": {
     "moreMatchesAvailable": "Mais resultados podem estar disponíveis. Refine sua busca para reduzir os resultados.",
@@ -1181,7 +1184,8 @@
       "port": "Porta",
       "pr": "PR",
       "task": "Tarefa",
-      "automationItem": "Automação"
+      "automationItem": "Automação",
+      "section": "Seção"
     },
     "linearIssue": {
       "createLabel": "Criar worktree a partir da issue do Linear {{value0}}: {{value1}}",
@@ -4680,7 +4684,8 @@
         "pullRequest": "Pull request",
         "mergeRequest": "Merge request",
         "linkedIssue": "Issue vinculada",
-        "listeningPort": "Porta em escuta"
+        "listeningPort": "Porta em escuta",
+        "customSection": "Seção personalizada"
       },
       "simulator": {
         "runtime": {

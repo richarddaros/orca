@@ -87,7 +87,7 @@ describe('custom sections on the phone list', () => {
     ])
   })
 
-  it('shows an empty section, and a child under its parent inside a section', () => {
+  it('omits empty sections and keeps a child under its parent inside a section', () => {
     const sections = phoneSections(
       psResult(
         psRow('parent', { childWorktreeIds: ['kid'] }),
@@ -104,22 +104,18 @@ describe('custom sections on the phone list', () => {
       sections.map((section) => [section.title, section.data.map((item) => item.row.worktreeId)])
     ).toEqual([
       ['MCF', ['parent', 'kid']],
-      ['Later', []],
-      // Why: the phone lists a repo without rows as an empty header, as the desktop does.
+      // Why: the phone lists a repo without rows as an empty header, while empty custom sections are omitted.
       ['orca', []]
     ])
   })
 
-  it('lists the workspaces as before when no section holds one', () => {
+  it('lists the workspaces as before and omits empty sections when no section holds one', () => {
     const sections = phoneSections(
       psResult(psRow('a'), psRow('b')),
       catalogOf(['repo-a', 'orca']),
       sectionsState({ id: 's1', name: 'MCF', members: [] })
     )
 
-    expect(sections.map((section) => [section.title, section.data.length])).toEqual([
-      ['MCF', 0],
-      ['orca', 2]
-    ])
+    expect(sections.map((section) => [section.title, section.data.length])).toEqual([['orca', 2]])
   })
 })
