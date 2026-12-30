@@ -55,6 +55,8 @@ export type TerminalCreateOptions = {
   /** Account routing env merged over `startupAgent`'s plan env; an input to that plan, like
    *  `agentArgs`, so not part of `callerSuppliedLaunch`. */
   accountEnv?: Record<string, string>
+  /** Main-internal: true only when caller `accountEnv`/`startupAccountEnv` explicitly pinned `CLAUDE_CONFIG_DIR`. */
+  explicitClaudeProfilePin?: boolean
   sessionOptions?: Readonly<Record<string, SessionOptionValue>>
   launchPreferences?: AgentLaunchPreferences
   terminalKittyKeyboardProtocol?: boolean

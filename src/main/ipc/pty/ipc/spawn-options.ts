@@ -21,6 +21,7 @@ export async function buildPtyIpcSpawnOptions(ctx: PtyIpcSpawnState): Promise<vo
     skipCodexHomeEnv: ctx.skipCodexHomeEnv,
     stripInheritedOrcaCodexHome: ctx.stripInheritedOrcaCodexHome,
     codexResumeHomeSelected: ctx.codexResumeHomeSelected,
+    explicitClaudeProfilePin: ctx.explicitClaudeProfilePin,
     settings
   })
   ctx.combinedEnvToDelete = deletions.envToDelete

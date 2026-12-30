@@ -39,6 +39,7 @@ export async function buildRuntimePtySpawnOptions(
     skipCodexHomeEnv: ctx.skipCodexHomeEnv,
     stripInheritedOrcaCodexHome: ctx.stripInheritedOrcaCodexHome,
     codexResumeHomeSelected: ctx.codexResumeHomeSelected,
+    explicitClaudeProfilePin: args.explicitClaudeProfilePin === true,
     settings
   })
   ctx.env = deletions.env

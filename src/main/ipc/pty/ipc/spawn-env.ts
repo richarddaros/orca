@@ -19,7 +19,11 @@ export async function assemblePtyIpcSpawnEnv(ctx: PtyIpcSpawnState): Promise<voi
   const args = ctx.args
   // Daemon providers bypass LocalPtyProvider environment assembly; inject the same host-local state here.
   const baseEnvWithAuth = ctx.claudeAuth
-    ? mergeClaudeEnvRespectingExplicitPin(args.env, ctx.claudeAuth.envPatch)
+    ? mergeClaudeEnvRespectingExplicitPin(
+        args.env,
+        ctx.claudeAuth.envPatch,
+        ctx.explicitClaudeProfilePin
+      )
     : args.env
   const spawnPaneKey = baseEnvWithAuth?.ORCA_PANE_KEY
   const parsedSpawnPaneKey = parseValidPaneKey(spawnPaneKey)

@@ -40,10 +40,11 @@ export function getClaudeWslProfileRouter(): ClaudeWslProfileRouter | undefined 
 
 export function withClaudeProfileTerminalEnv<Env extends Record<string, string> | undefined>(
   env: Env,
-  target: ClaudeAccountSelectionTarget
+  target: ClaudeAccountSelectionTarget,
+  explicitPin = false
 ): Env | Record<string, string> {
   const profileEnv = installed?.terminalEnv(target)
-  return mergeClaudeEnvRespectingExplicitPin(env, profileEnv)
+  return mergeClaudeEnvRespectingExplicitPin(env, profileEnv, explicitPin)
 }
 
 /** The user's CLAUDE_CONFIG_DIR from the login shell, folders Orca saw Claude use, and account homes. */

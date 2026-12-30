@@ -57,6 +57,7 @@ export type PtyIpcSpawnState = {
   paneAgentLaunch: PaneAgentLaunch | null
   startupFollowup?: TerminalCreateOptions['startupFollowup']
   isClaudeLaunch: boolean
+  explicitClaudeProfilePin: boolean
   claudeAuth: ClaudeRuntimeAuthPreparation | null
   terminalRuntimeOptions: {
     shellOverride?: string
@@ -143,6 +144,7 @@ export function createPtyIpcSpawnState(
     preAdoptedStablePane: null,
     paneAgentLaunch: null,
     isClaudeLaunch: false,
+    explicitClaudeProfilePin: false,
     claudeAuth: null,
     terminalRuntimeOptions: {},
     isDaemonHostSpawn: false,

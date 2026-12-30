@@ -1,6 +1,7 @@
 import type { RuntimeAccountController } from '../../agent-session/environment/runtime-account-controller'
 import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
 import { withHostAccountLaunchEnv } from './host-account-launch-env'
+import { isExplicitClaudeProfileAccountEnv } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 export { withHostAccountLaunchEnv }
 import type { SessionOptionValue } from '../../../../shared/native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
@@ -224,10 +225,13 @@ async function buildRuntimeAgentTerminalStartupOptions(
 
   // Account routing rides over the plan's own env, as a local launch's auth patch does.
   const env = opts.accountEnv ? { ...startupPlan.env, ...opts.accountEnv } : startupPlan.env
+  const explicitPin =
+    opts.explicitClaudeProfilePin === true || isExplicitClaudeProfileAccountEnv(opts.accountEnv)
   return {
     ...opts,
     command: startupPlan.launchCommand,
     ...(env ? { env } : {}),
+    ...(explicitPin ? { explicitClaudeProfilePin: true } : {}),
     launchConfig: startupPlan.launchConfig,
     launchAgent: agent,
     ...(fallbackPrompt && !opts.onStartupPromptCarry

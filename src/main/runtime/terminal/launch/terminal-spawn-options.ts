@@ -90,6 +90,7 @@ export function terminalSpawnOptions({
     ...(launchOpts.afterTabId ? { afterTabId: launchOpts.afterTabId } : {}),
     ...(launchOpts.sessionId ? { sessionId: launchOpts.sessionId } : {}),
     ...(launchOpts.isNewSession ? { isNewSession: true } : {}),
+    ...(launchOpts.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
     ...BACKGROUND_TERMINAL_SPAWN_FLAGS
   }
 }

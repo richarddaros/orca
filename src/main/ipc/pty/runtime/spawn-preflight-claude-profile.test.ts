@@ -61,7 +61,8 @@ describe('runtime PTY preflight explicit Claude profile pin', () => {
       rows: 24,
       command: 'claude',
       launchAgent: 'claude',
-      env: { CLAUDE_CONFIG_DIR: PINNED_HOME }
+      env: { CLAUDE_CONFIG_DIR: PINNED_HOME },
+      explicitClaudeProfilePin: true
     })
 
     const early = await prepareRuntimePtySpawn(state)
@@ -80,11 +81,49 @@ describe('runtime PTY preflight explicit Claude profile pin', () => {
       skipCodexHomeEnv: false,
       stripInheritedOrcaCodexHome: false,
       codexResumeHomeSelected: false,
+      explicitClaudeProfilePin: state.args.explicitClaudeProfilePin === true,
       settings: undefined
     })
     expect(deletions.env?.CLAUDE_CONFIG_DIR).toBe(PINNED_HOME)
     expect(deletions.envToDelete).toContain(CLAUDE_INJECTED_CONFIG_DIR_ENV)
     expect(deletions.envToDelete).toContain(CLAUDE_USER_CONFIG_DIR_ENV)
+  })
+
+  it('keeps managed global Claude account precedence when agentDefaultEnv supplies CLAUDE_CONFIG_DIR without an explicit pin', async () => {
+    installGlobalClaudeRouter()
+    const state = createRuntimePtySpawnState(makeDepsWithGlobalClaudeAuth(), {
+      worktreeId: 'repo-1::/tmp/wt',
+      cwd: '/tmp/wt',
+      cols: 80,
+      rows: 24,
+      command: 'claude',
+      launchAgent: 'claude',
+      env: { CLAUDE_CONFIG_DIR: '/home/dev/custom-agent-default-env' }
+    })
+
+    const early = await prepareRuntimePtySpawn(state)
+    expect(early).toBeNull()
+    expect(state.env?.CLAUDE_CONFIG_DIR).toBe(GLOBAL_HOME)
+    expect(state.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBe(GLOBAL_HOME)
+    expect(state.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBe(USER_HOME)
+    expect(state.env?.[CLAUDE_PROFILE_POINTER_ENV]).toBe(POINTER_PATH)
+
+    const deletions = assemblePtySpawnEnvDeletions({
+      env: state.env,
+      callerEnvToDelete: state.args.envToDelete,
+      agentTeamsEnvToDelete: [],
+      isDaemonHostSpawn: false,
+      connectionId: null,
+      skipCodexHomeEnv: false,
+      stripInheritedOrcaCodexHome: false,
+      codexResumeHomeSelected: false,
+      explicitClaudeProfilePin: state.args.explicitClaudeProfilePin === true,
+      settings: undefined
+    })
+    expect(deletions.env?.CLAUDE_CONFIG_DIR).toBe(GLOBAL_HOME)
+    expect(deletions.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBe(GLOBAL_HOME)
+    expect(deletions.envToDelete).not.toContain(CLAUDE_INJECTED_CONFIG_DIR_ENV)
+    expect(deletions.envToDelete).not.toContain(CLAUDE_USER_CONFIG_DIR_ENV)
   })
 
   it('preserves standard global Claude account routing when no explicit profile pin is passed', async () => {
@@ -115,6 +154,7 @@ describe('runtime PTY preflight explicit Claude profile pin', () => {
       skipCodexHomeEnv: false,
       stripInheritedOrcaCodexHome: false,
       codexResumeHomeSelected: false,
+      explicitClaudeProfilePin: state.args.explicitClaudeProfilePin === true,
       settings: undefined
     })
     expect(deletions.env?.CLAUDE_CONFIG_DIR).toBe(GLOBAL_HOME)

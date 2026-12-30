@@ -103,7 +103,12 @@ export async function prepareRuntimePtySpawn(
   ctx.gitBashAvailable = target.gitBashAvailable
   ctx.wslHoldReadAnchor = target.wslHoldReadAnchor
   ctx.codexSelectionTarget = target.codexSelectionTarget
-  args.env = withClaudeProfileTerminalEnv(args.env, ctx.codexSelectionTarget)
+  const explicitClaudeProfilePin = args.explicitClaudeProfilePin === true
+  args.env = withClaudeProfileTerminalEnv(
+    args.env,
+    ctx.codexSelectionTarget,
+    explicitClaudeProfilePin
+  )
   ctx.claudeAuth =
     ctx.isClaudeLaunch && ctx.deps.prepareClaudeAuth
       ? await ctx.deps.prepareClaudeAuth(ctx.codexSelectionTarget)
@@ -131,7 +136,11 @@ export async function prepareRuntimePtySpawn(
     }
   }
   ctx.env = ctx.claudeAuth
-    ? mergeClaudeEnvRespectingExplicitPin(args.env, ctx.claudeAuth.envPatch)
+    ? mergeClaudeEnvRespectingExplicitPin(
+        args.env,
+        ctx.claudeAuth.envPatch,
+        explicitClaudeProfilePin
+      )
     : args.env
   ctx.requestedAgentTeamsPath = ctx.env?.ORCA_AGENT_TEAMS_TEAM_ID
     ? ctx.env[resolvePathEnvKey(ctx.env, process.platform)]

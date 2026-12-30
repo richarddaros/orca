@@ -128,13 +128,14 @@ describe('Git Bash probe for agent terminal launches', () => {
 })
 
 describe('withHostAccountLaunchEnv', () => {
-  it('clears host-injected Claude markers when an explicit CLAUDE_CONFIG_DIR pins the session', () => {
-    const hostEnv = {
-      CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-work/home',
-      [CLAUDE_INJECTED_CONFIG_DIR_ENV]: '/home/dev/.config/orca/claude-profiles/acc-work/home',
-      [CLAUDE_USER_CONFIG_DIR_ENV]: '/home/dev/.claude',
-      [CLAUDE_PROFILE_POINTER_ENV]: '/home/dev/.config/orca/claude-pointer'
-    }
+  const hostEnv = {
+    CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-work/home',
+    [CLAUDE_INJECTED_CONFIG_DIR_ENV]: '/home/dev/.config/orca/claude-profiles/acc-work/home',
+    [CLAUDE_USER_CONFIG_DIR_ENV]: '/home/dev/.claude',
+    [CLAUDE_PROFILE_POINTER_ENV]: '/home/dev/.config/orca/claude-pointer'
+  }
+
+  it('clears host-injected Claude markers and propagates explicitClaudeProfilePin from accountEnv', () => {
     const merged = withHostAccountLaunchEnv(
       {
         accountEnv: {
@@ -145,35 +146,92 @@ describe('withHostAccountLaunchEnv', () => {
       hostEnv
     )
 
+    expect(merged.explicitClaudeProfilePin).toBe(true)
     expect(merged.env?.CLAUDE_CONFIG_DIR).toBe(
       '/home/dev/.config/orca/claude-profiles/acc-work/home'
     )
     expect(merged.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBeUndefined()
     expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBeUndefined()
     expect(merged.env?.[CLAUDE_PROFILE_POINTER_ENV]).toBe('/home/dev/.config/orca/claude-pointer')
+
+    const withoutHostOverlay = withHostAccountLaunchEnv(
+      {
+        accountEnv: {
+          CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-personal/home'
+        }
+      },
+      { env: { CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-personal/home' } },
+      {}
+    )
+    expect(withoutHostOverlay.explicitClaudeProfilePin).toBe(true)
   })
 
-  it('also clears host-injected Claude markers when worktree create passes CLAUDE_CONFIG_DIR via requested.env', () => {
-    const hostEnv = {
-      CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-work/home',
-      [CLAUDE_INJECTED_CONFIG_DIR_ENV]: '/home/dev/.config/orca/claude-profiles/acc-work/home',
-      [CLAUDE_USER_CONFIG_DIR_ENV]: '/home/dev/.claude',
-      [CLAUDE_PROFILE_POINTER_ENV]: '/home/dev/.config/orca/claude-pointer'
-    }
+  it('clears host-injected Claude markers when worktree create forwards explicitClaudeProfilePin', () => {
     const merged = withHostAccountLaunchEnv(
       {
         env: {
           CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-personal/home'
+        },
+        explicitClaudeProfilePin: true
+      },
+      { env: {} },
+      hostEnv
+    )
+
+    expect(merged.explicitClaudeProfilePin).toBe(true)
+    expect(merged.env?.CLAUDE_CONFIG_DIR).toBe(
+      '/home/dev/.config/orca/claude-profiles/acc-personal/home'
+    )
+    expect(merged.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBeUndefined()
+    expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBeUndefined()
+  })
+
+  it('does not treat unflagged requested.env CLAUDE_CONFIG_DIR (e.g. agentDefaultEnv) as an explicit pin', () => {
+    const merged = withHostAccountLaunchEnv(
+      {
+        env: {
+          CLAUDE_CONFIG_DIR: '/home/dev/custom-default-claude'
         }
       },
       { env: {} },
       hostEnv
     )
 
-    expect(merged.env?.CLAUDE_CONFIG_DIR).toBe(
-      '/home/dev/.config/orca/claude-profiles/acc-personal/home'
+    expect(merged.explicitClaudeProfilePin).toBeUndefined()
+    expect(merged.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBe(
+      '/home/dev/.config/orca/claude-profiles/acc-work/home'
     )
-    expect(merged.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBeUndefined()
-    expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBeUndefined()
+    expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBe('/home/dev/.claude')
+  })
+
+  it('sets explicitClaudeProfilePin from resolveAgentTerminalCreateOptions only when accountEnv pins CLAUDE_CONFIG_DIR', async () => {
+    const settings = settingsWith({
+      agentDefaultEnv: { claude: { CLAUDE_CONFIG_DIR: '/home/dev/custom-default-claude' } }
+    })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: launch resolution reads only settings from the store.
+    const store = { getSettings: () => settings } as unknown as RuntimeStore
+    const scope = folderScope('/tmp/wt')
+    const host = { store, hostIdentity: 'local', toSessionOptions: () => undefined }
+
+    const fromDefaultEnvOnly = await resolveAgentTerminalCreateOptions(
+      scope,
+      { startupAgent: 'claude' },
+      host
+    )
+    expect(fromDefaultEnvOnly.env?.CLAUDE_CONFIG_DIR).toBe('/home/dev/custom-default-claude')
+    expect(fromDefaultEnvOnly.explicitClaudeProfilePin).toBeUndefined()
+
+    const fromAccountEnvPin = await resolveAgentTerminalCreateOptions(
+      scope,
+      {
+        startupAgent: 'claude',
+        accountEnv: { CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/personal/home' }
+      },
+      host
+    )
+    expect(fromAccountEnvPin.env?.CLAUDE_CONFIG_DIR).toBe(
+      '/home/dev/.config/orca/claude-profiles/personal/home'
+    )
+    expect(fromAccountEnvPin.explicitClaudeProfilePin).toBe(true)
   })
 })
