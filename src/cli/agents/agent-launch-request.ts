@@ -79,8 +79,10 @@ export function readCliAgentLaunch(
   agent: TuiAgent,
   target: { createsWorktree: boolean }
 ): CliAgentLaunch {
-  const surface = readSurfaceFlag(flags)
-  const claudeProfile = readCliClaudeProfileFlag(flags, agent, surface)
+  const explicitSurface = readSurfaceFlag(flags)
+  const claudeProfile = readCliClaudeProfileFlag(flags, agent, explicitSurface)
+  // Why: --claude-profile applies to terminal sessions only; force terminal so Chat defaults never ignore it.
+  const surface = explicitSurface ?? (claudeProfile ? 'terminal' : undefined)
   const checked = checkAgentLaunchModelPreferences({
     agent,
     surface,

@@ -16,6 +16,10 @@ import {
   canonicalAgentSessionStampEnvKey,
   stripInheritedAgentSessionEnv
 } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
+import {
+  EXPLICIT_CLAUDE_PROFILE_STRIPPED_ENV_KEYS,
+  hasExplicitClaudeProfilePin
+} from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 
 /** Carries deletions to provider-owned environments, including persistent older daemons. */
 export function assemblePtySpawnEnvDeletions(input: {
@@ -56,6 +60,8 @@ export function assemblePtySpawnEnvDeletions(input: {
       input.skipCodexHomeEnv ? CODEX_HOME_ENV_KEYS : [],
       // Persistent daemons must compare their own merged Codex home markers.
       input.stripInheritedOrcaCodexHome ? ['ORCA_CODEX_HOME'] : [],
+      // Explicit per-session CLAUDE_CONFIG_DIR pins must strip inherited global Claude routing markers.
+      hasExplicitClaudeProfilePin(env) ? EXPLICIT_CLAUDE_PROFILE_STRIPPED_ENV_KEYS : [],
       // Scrub stale inherited opt-out when Codex terminal isolation is enabled for this launch.
       env?.ORCA_CODEX_ISOLATE === undefined ? ['ORCA_CODEX_ISOLATE'] : []
     ) ?? []

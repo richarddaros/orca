@@ -109,16 +109,6 @@ export async function resolveClaudeProfileAccountEnv(
     refreshUsage: false
   })
   const state = response.result.claude
-  if (profile.toLowerCase() === 'system') {
-    if (!state.systemDefaultHome) {
-      throw new RuntimeClientError(
-        'invalid_argument',
-        'Could not resolve the Claude system default config directory on this host.'
-      )
-    }
-    return { CLAUDE_CONFIG_DIR: normalizeAndValidatePosixConfigDir(state.systemDefaultHome) }
-  }
-
   const lookup = getManagedAccountLookupNames(state.accounts)
   const byId = state.accounts.find((account) => account.id === profile)
   const matched = byId

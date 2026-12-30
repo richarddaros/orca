@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { z } from 'zod'
 import {
   AGENT_LAUNCH_LOCAL_PRESENTATION_RUNTIME_CAPABILITY,
   AGENT_LAUNCH_REPLAY_REQUIRED_RUNTIME_CAPABILITY,
@@ -8,6 +9,12 @@ import { CLAUDE_INJECTED_CONFIG_DIR_ENV } from '../../shared/agent-accounts/clau
 import type { RuntimeClient } from '../runtime/client'
 import { callAgentLaunch, readCliAgentLaunch } from './agent-launch-request'
 import { resolveClaudeProfileAccountEnv } from './claude-profile-resolution'
+
+const LaunchParamsSchema = z.object({
+  surface: z.string().optional(),
+  claudeProfile: z.unknown().optional(),
+  accountEnv: z.record(z.string(), z.string()).optional()
+})
 
 function mockClient(accountsResponse: unknown, isRemote = false) {
   const call = vi.fn(async (method: string, _params?: unknown) => {
@@ -72,13 +79,26 @@ describe('--claude-profile resolution and accountEnv propagation', () => {
     })
 
     call.mockClear()
-    const fromPath = await resolveClaudeProfileAccountEnv(client, '/opt/claude-profiles/custom')
+    const fromPath = await resolveClaudeProfileAccountEnv(client, '/opt/claude-profiles/custom/')
     expect(fromPath).toEqual({ CLAUDE_CONFIG_DIR: '/opt/claude-profiles/custom' })
     expect(Object.keys(fromPath)).toEqual(['CLAUDE_CONFIG_DIR'])
     expect(call).not.toHaveBeenCalled()
   })
 
-  it('rejects --claude-profile on non-claude agents or chat surface', () => {
+  it.each([
+    ['traversal segment', '/opt/claude/../secret'],
+    ['relative dot path', './claude-dir'],
+    ['relative parent path', '../claude-dir'],
+    ['null byte', '/opt/claude\0dir'],
+    ['carriage return', '/opt/claude\rdir'],
+    ['newline', '/opt/claude\ndir']
+  ])('rejects unsafe profile path (%s)', async (_label, unsafePath) => {
+    const { client, call } = mockClient(sampleAccounts)
+    await expect(resolveClaudeProfileAccountEnv(client, unsafePath)).rejects.toThrow()
+    expect(call).not.toHaveBeenCalled()
+  })
+
+  it('rejects --claude-profile on non-claude agents or chat surface and defaults to terminal surface', () => {
     expect(() =>
       readCliAgentLaunch(new Map([['claude-profile', 'Work']]), 'codex', { createsWorktree: false })
     ).toThrow('--agent claude')
@@ -93,18 +113,18 @@ describe('--claude-profile resolution and accountEnv propagation', () => {
         { createsWorktree: false }
       )
     ).toThrow('terminal')
+
+    const defaulted = readCliAgentLaunch(new Map([['claude-profile', 'Work']]), 'claude', {
+      createsWorktree: false
+    })
+    expect(defaulted.surface).toBe('terminal')
   })
 
   it('sends only { CLAUDE_CONFIG_DIR } in params.accountEnv and never ORCA_CLAUDE_INJECTED_CONFIG_DIR', async () => {
     const { client, call } = mockClient(sampleAccounts)
-    const launch = readCliAgentLaunch(
-      new Map([
-        ['claude-profile', 'Personal'],
-        ['surface', 'terminal']
-      ]),
-      'claude',
-      { createsWorktree: false }
-    )
+    const launch = readCliAgentLaunch(new Map([['claude-profile', 'Personal']]), 'claude', {
+      createsWorktree: false
+    })
 
     await callAgentLaunch(
       client,
@@ -119,11 +139,12 @@ describe('--claude-profile resolution and accountEnv propagation', () => {
 
     const launchCall = call.mock.calls.find(([method]) => method === 'agent.launchReplay')
     expect(launchCall).toBeDefined()
-    const params = launchCall?.[1] as Record<string, unknown> | undefined
-    expect(params?.claudeProfile).toBeUndefined()
-    expect(params?.accountEnv).toEqual({
+    const params = LaunchParamsSchema.parse(launchCall?.[1])
+    expect(params.surface).toBe('terminal')
+    expect(params.claudeProfile).toBeUndefined()
+    expect(params.accountEnv).toEqual({
       CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-personal/home'
     })
-    expect(params?.accountEnv).not.toHaveProperty(CLAUDE_INJECTED_CONFIG_DIR_ENV)
+    expect(params.accountEnv).not.toHaveProperty(CLAUDE_INJECTED_CONFIG_DIR_ENV)
   })
 })

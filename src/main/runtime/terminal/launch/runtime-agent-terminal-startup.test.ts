@@ -152,4 +152,28 @@ describe('withHostAccountLaunchEnv', () => {
     expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBeUndefined()
     expect(merged.env?.[CLAUDE_PROFILE_POINTER_ENV]).toBe('/home/dev/.config/orca/claude-pointer')
   })
+
+  it('also clears host-injected Claude markers when worktree create passes CLAUDE_CONFIG_DIR via requested.env', () => {
+    const hostEnv = {
+      CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-work/home',
+      [CLAUDE_INJECTED_CONFIG_DIR_ENV]: '/home/dev/.config/orca/claude-profiles/acc-work/home',
+      [CLAUDE_USER_CONFIG_DIR_ENV]: '/home/dev/.claude',
+      [CLAUDE_PROFILE_POINTER_ENV]: '/home/dev/.config/orca/claude-pointer'
+    }
+    const merged = withHostAccountLaunchEnv(
+      {
+        env: {
+          CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-personal/home'
+        }
+      },
+      { env: {} },
+      hostEnv
+    )
+
+    expect(merged.env?.CLAUDE_CONFIG_DIR).toBe(
+      '/home/dev/.config/orca/claude-profiles/acc-personal/home'
+    )
+    expect(merged.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBeUndefined()
+    expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBeUndefined()
+  })
 })
