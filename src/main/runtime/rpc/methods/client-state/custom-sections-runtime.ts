@@ -1,7 +1,7 @@
 /** Fork-owned (richarddaros/orca): serialization, section/member lookup, and pin sync for local customSections RPCs. */
 import { randomBytes } from 'node:crypto'
 import {
-  MAX_CUSTOM_SECTION_NAME_LENGTH,
+  normalizeCustomSectionName,
   normalizeCustomSidebarSections,
   type CustomSidebarSection,
   type CustomSidebarSectionsState
@@ -69,10 +69,15 @@ export function resolveSectionByIdOrName(
   if (byId) {
     return byId
   }
-  // Why: addCustomSection truncates stored names at MAX_CUSTOM_SECTION_NAME_LENGTH; match the same slice.
-  const needle = query.trim().slice(0, MAX_CUSTOM_SECTION_NAME_LENGTH).toLowerCase()
+  // Why: addCustomSection normalizes names via normalizeCustomSectionName; match using the same rule.
+  const needle = normalizeCustomSectionName(query).toLowerCase()
+  if (!needle) {
+    return null
+  }
   const matches = state.sections.filter(
-    (section) => section.name.trim().length > 0 && section.name.trim().toLowerCase() === needle
+    (section) =>
+      section.name.trim().length > 0 &&
+      normalizeCustomSectionName(section.name).toLowerCase() === needle
   )
   if (matches.length === 1) {
     return matches[0]

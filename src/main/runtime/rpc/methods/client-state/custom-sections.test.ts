@@ -280,4 +280,46 @@ describe('customSections local-only RPC methods', () => {
     expect(sections).toHaveLength(2)
     expect(sections[1]?.members).toEqual(['local|repo-1::/tmp/a', 'local|repo-1::/tmp/b'])
   })
+
+  it('reuses the section when truncation at 60 characters lands on a space', async () => {
+    const nameWithSpaceAtCut = `${'a'.repeat(59)} suffix1234`
+    const { call } = createHarness()
+
+    const first = OkReply.parse(
+      await call('customSections.assign', {
+        section: nameWithSpaceAtCut,
+        memberKey: 'local|repo-1::/tmp/a',
+        createIfMissing: true
+      })
+    ).result
+    const second = OkReply.parse(
+      await call('customSections.assign', {
+        section: nameWithSpaceAtCut,
+        memberKey: 'local|repo-1::/tmp/b',
+        createIfMissing: true
+      })
+    ).result
+    const third = OkReply.parse(
+      await call('customSections.assign', {
+        section: nameWithSpaceAtCut,
+        memberKey: 'local|repo-1::/tmp/c',
+        createIfMissing: true
+      })
+    ).result
+
+    expect(first.created).toBe(true)
+    expect(second.created).toBe(false)
+    expect(third.created).toBe(false)
+    const listed = OkReply.parse(await call('customSections.list')).result
+    const sections = z
+      .array(z.object({ id: z.string(), name: z.string(), members: z.array(z.string()) }))
+      .parse(listed.sections)
+    expect(sections).toHaveLength(2)
+    expect(sections[1]?.name).toBe('a'.repeat(59))
+    expect(sections[1]?.members).toEqual([
+      'local|repo-1::/tmp/a',
+      'local|repo-1::/tmp/b',
+      'local|repo-1::/tmp/c'
+    ])
+  })
 })
