@@ -75,7 +75,7 @@ afterEach(() => {
 })
 
 describe('IPC window PTY spawn explicit Claude profile pin', () => {
-  it('preserves an explicit CLAUDE_CONFIG_DIR pin and strips routing markers on the IPC path', async () => {
+  it('preserves an explicit CLAUDE_CONFIG_DIR pin supplied via PtySpawnIpcArgs and strips routing markers on the IPC path', async () => {
     installGlobalClaudeRouter()
     const ctx = createPtyIpcSpawnState(makeIpcSpawnTestDeps(), {
       worktreeId: 'repo-1::/tmp/wt',
@@ -84,10 +84,11 @@ describe('IPC window PTY spawn explicit Claude profile pin', () => {
       rows: 24,
       command: 'claude',
       launchAgent: 'claude',
-      env: { CLAUDE_CONFIG_DIR: PINNED_HOME }
+      env: { CLAUDE_CONFIG_DIR: PINNED_HOME },
+      explicitClaudeProfilePin: true
     })
-    ctx.explicitClaudeProfilePin = true
 
+    expect(ctx.explicitClaudeProfilePin).toBe(true)
     await preparePtyIpcSpawnPreflight(ctx)
     await assemblePtyIpcSpawnEnv(ctx)
 

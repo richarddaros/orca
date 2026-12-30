@@ -29,6 +29,7 @@ export type PtySpawnIpcArgs = {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   command?: string
   commandDelivery?: 'renderer' | 'provider'
   launchConfig?: SleepingAgentLaunchConfig

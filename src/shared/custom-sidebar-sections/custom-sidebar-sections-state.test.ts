@@ -77,6 +77,12 @@ describe('section edits', () => {
     expect(renameCustomSection(initial, 'pinned', '').sections[0].name).toBe('')
   })
 
+  it('trims trailing space created when renameCustomSection truncates at 60 characters', () => {
+    const initial = state(['pinned', []], ['mcf', []])
+    const renamed = renameCustomSection(initial, 'mcf', `${'a'.repeat(59)} suffix1234`)
+    expect(renamed.sections[1]?.name).toBe('a'.repeat(59))
+  })
+
   it('moves sections within bounds only', () => {
     const initial = state(['pinned', []], ['mcf', []])
     expect(moveCustomSection(initial, 'mcf', -1).sections.map((s) => s.id)).toEqual([

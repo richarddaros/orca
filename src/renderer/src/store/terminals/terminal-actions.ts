@@ -240,6 +240,7 @@ export type TerminalActions = {
       startupCommandDelivery?: StartupCommandDelivery
       env?: Record<string, string>
       envToDelete?: string[]
+      explicitClaudeProfilePin?: boolean
       launchConfig?: SleepingAgentLaunchConfig
       resumeProviderSession?: AgentProviderSessionMetadata
       resumeOrigin?: 'saved'
@@ -268,6 +269,7 @@ export type TerminalActions = {
     startupCommandDelivery?: StartupCommandDelivery
     env?: Record<string, string>
     envToDelete?: string[]
+    explicitClaudeProfilePin?: boolean
     launchConfig?: SleepingAgentLaunchConfig
     resumeProviderSession?: AgentProviderSessionMetadata
     resumeOrigin?: 'saved'

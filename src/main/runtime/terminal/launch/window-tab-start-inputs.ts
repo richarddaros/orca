@@ -104,6 +104,7 @@ type StartInputParams = {
   draftPaste?: { agent: TuiAgent; content: string }
   initialAgentStatus?: { agent: TuiAgent; prompt: string }
   windowTabCreate?: CommandOf<'createTerminalTab'>
+  explicitClaudeProfilePin?: boolean
 }
 
 /** The window tab's start inputs from its `terminal.create` params, as main's create reads them. */
@@ -118,6 +119,7 @@ export function windowTabStartOptions(
   | 'startupPrompt'
   | 'startupPromptDelivery'
   | 'startupPromptCarry'
+  | 'explicitClaudeProfilePin'
 > &
   WindowTabStartInputs {
   if (!ORCA_LAYOUT_OWNER_IS_MAIN) {
@@ -136,7 +138,8 @@ export function windowTabStartOptions(
       : {}),
     ...(params.draftPaste ? { draftPaste: params.draftPaste } : {}),
     ...(params.initialAgentStatus ? { initialAgentStatus: params.initialAgentStatus } : {}),
-    ...(params.windowTabCreate ? { tabCreate: params.windowTabCreate } : {})
+    ...(params.windowTabCreate ? { tabCreate: params.windowTabCreate } : {}),
+    ...(params.explicitClaudeProfilePin === true ? { explicitClaudeProfilePin: true } : {})
   }
 }
 

@@ -28,6 +28,7 @@ export type WorktreeActivationStore = Partial<WorktreeRuntimeOwnerState> & {
       pendingStartup?: {
         command: string
         env?: Record<string, string>
+        explicitClaudeProfilePin?: boolean
         launchConfig?: SleepingAgentLaunchConfig
         resumeProviderSession?: AgentProviderSessionMetadata
         launchToken?: string

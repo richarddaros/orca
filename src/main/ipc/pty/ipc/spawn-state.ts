@@ -144,7 +144,7 @@ export function createPtyIpcSpawnState(
     preAdoptedStablePane: null,
     paneAgentLaunch: null,
     isClaudeLaunch: false,
-    explicitClaudeProfilePin: false,
+    explicitClaudeProfilePin: args.explicitClaudeProfilePin === true,
     claudeAuth: null,
     terminalRuntimeOptions: {},
     isDaemonHostSpawn: false,
