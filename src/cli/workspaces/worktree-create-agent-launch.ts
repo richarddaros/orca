@@ -68,6 +68,12 @@ export async function createWorktreeWithAgent(args: {
     if (launch.surface) {
       throw new RuntimeClientError('incompatible_runtime', SURFACE_UNSUPPORTED_MESSAGE)
     }
+    if (launch.claudeProfile) {
+      throw new RuntimeClientError(
+        'incompatible_runtime',
+        'This Orca host cannot apply --claude-profile during worktree creation. Update Orca on the execution host, or omit --claude-profile.'
+      )
+    }
     const params = {
       ...create,
       startupAgent: launch.agent,

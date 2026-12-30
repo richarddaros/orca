@@ -5,7 +5,15 @@ import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import type { TerminalWorkspaceLaunchScope } from '../../orchestration/terminal-authority/structured-sessions/runtime-legacy-worker-terminal-recovery-types'
-import { resolveAgentTerminalCreateOptions } from './runtime-agent-terminal-startup'
+import {
+  CLAUDE_INJECTED_CONFIG_DIR_ENV,
+  CLAUDE_PROFILE_POINTER_ENV,
+  CLAUDE_USER_CONFIG_DIR_ENV
+} from '../../../../shared/agent-accounts/claude/claude-profile-routing'
+import {
+  resolveAgentTerminalCreateOptions,
+  withHostAccountLaunchEnv
+} from './runtime-agent-terminal-startup'
 
 const gitBashProbe = vi.hoisted(() => ({ access: vi.fn<(path: string) => Promise<void>>() }))
 
@@ -116,5 +124,32 @@ describe('Git Bash probe for agent terminal launches', () => {
 
     releaseProbe?.()
     expect((await launch).launchRuntime?.platform).toBe('win32')
+  })
+})
+
+describe('withHostAccountLaunchEnv', () => {
+  it('clears host-injected Claude markers when an explicit CLAUDE_CONFIG_DIR pins the session', () => {
+    const hostEnv = {
+      CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-work/home',
+      [CLAUDE_INJECTED_CONFIG_DIR_ENV]: '/home/dev/.config/orca/claude-profiles/acc-work/home',
+      [CLAUDE_USER_CONFIG_DIR_ENV]: '/home/dev/.claude',
+      [CLAUDE_PROFILE_POINTER_ENV]: '/home/dev/.config/orca/claude-pointer'
+    }
+    const merged = withHostAccountLaunchEnv(
+      {
+        accountEnv: {
+          CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/acc-work/home'
+        }
+      },
+      { env: { EXISTING: '1' } },
+      hostEnv
+    )
+
+    expect(merged.env?.CLAUDE_CONFIG_DIR).toBe(
+      '/home/dev/.config/orca/claude-profiles/acc-work/home'
+    )
+    expect(merged.env?.[CLAUDE_INJECTED_CONFIG_DIR_ENV]).toBeUndefined()
+    expect(merged.env?.[CLAUDE_USER_CONFIG_DIR_ENV]).toBeUndefined()
+    expect(merged.env?.[CLAUDE_PROFILE_POINTER_ENV]).toBe('/home/dev/.config/orca/claude-pointer')
   })
 })
