@@ -259,5 +259,9 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   group(
     ['ui.', 'settings.'],
     async () => (await import('./client-state/client-ui')).CLIENT_UI_METHODS
+  ),
+  group(
+    ['customSections.'],
+    async () => (await import('./client-state/custom-sections')).CUSTOM_SECTION_METHODS
   )
 ]
