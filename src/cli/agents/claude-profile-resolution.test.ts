@@ -98,6 +98,46 @@ describe('--claude-profile resolution and accountEnv propagation', () => {
     expect(call).not.toHaveBeenCalled()
   })
 
+  it('refuses managed accounts that need sign-in or run on System default even when home is set', async () => {
+    const { client } = mockClient({
+      claude: {
+        activeAccountId: 'acc-legacy',
+        systemDefaultHome: '/home/dev/.claude',
+        accounts: [
+          {
+            id: 'acc-needs-login',
+            email: 'login@example.com',
+            displayName: 'NeedsLogin',
+            authMethod: 'subscription-oauth',
+            createdAt: 1,
+            updatedAt: 1,
+            lastAuthenticatedAt: 1,
+            needsSignIn: true,
+            home: '/home/dev/.config/orca/claude-profiles/acc-needs-login/home'
+          },
+          {
+            id: 'acc-legacy',
+            email: 'legacy@example.com',
+            displayName: 'LegacySystem',
+            authMethod: 'subscription-oauth',
+            createdAt: 2,
+            updatedAt: 2,
+            lastAuthenticatedAt: 2,
+            runsOnSystemDefault: true,
+            home: '/home/dev/.config/orca/claude-profiles/acc-legacy/home'
+          }
+        ]
+      }
+    })
+
+    await expect(resolveClaudeProfileAccountEnv(client, 'NeedsLogin')).rejects.toMatchObject({
+      code: 'invalid_argument'
+    })
+    await expect(resolveClaudeProfileAccountEnv(client, 'LegacySystem')).rejects.toMatchObject({
+      code: 'invalid_argument'
+    })
+  })
+
   it('rejects --claude-profile on non-claude agents or chat surface and defaults to terminal surface', () => {
     expect(() =>
       readCliAgentLaunch(new Map([['claude-profile', 'Work']]), 'codex', { createsWorktree: false })

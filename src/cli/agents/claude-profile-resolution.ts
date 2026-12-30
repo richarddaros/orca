@@ -131,8 +131,19 @@ export async function resolveClaudeProfileAccountEnv(
       `No managed Claude profile matches "${profile}". Run \`orca account list --agent claude\` or pass an absolute directory path.`
     )
   }
-  const configDir =
-    account.home ?? (account.runsOnSystemDefault ? state.systemDefaultHome : undefined)
+  if (account.needsSignIn) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `Claude profile "${account.id}" has no saved login yet. Sign in to that account first or pass an absolute directory path to --claude-profile.`
+    )
+  }
+  if (account.runsOnSystemDefault) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `Claude profile "${account.id}" runs on System default and has no isolated login folder. Sign in to that account separately or pass an absolute directory path to --claude-profile.`
+    )
+  }
+  const configDir = account.home
   if (!configDir) {
     throw new RuntimeClientError(
       'invalid_argument',
