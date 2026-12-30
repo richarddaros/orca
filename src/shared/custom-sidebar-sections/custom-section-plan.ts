@@ -27,7 +27,12 @@ import {
   getCustomSectionGroupKey,
   type CustomSidebarSection
 } from './custom-sidebar-sections-state'
-import { compareFollowers, inDisplayOrder, orderByRank } from './custom-section-order'
+import {
+  assignCustomSectionRows,
+  compareFollowers,
+  inDisplayOrder,
+  orderByRank
+} from './custom-section-order'
 
 type LineagePlacement = {
   pinned: Worktree[]
@@ -76,16 +81,22 @@ const identityOf = getWorktreeHostIdentity
  * Fork-owned (richarddaros/orca): places user sections around the upstream occurrence plan.
  * `null` state is a no-op so web, mobile and the main-process feed keep today's rows.
  */
-export function createCustomSectionPlan(
-  inputs: Pick<
-    SidebarRowPlanInputs,
-    'customSidebarSections' | 'worktrees' | 'repoMap' | 'repoOfWorktree' | 'defaultHostId'
-  >
-): CustomSectionPlan {
+type CustomSectionPlanInputs = Pick<
+  SidebarRowPlanInputs,
+  | 'customSidebarSections'
+  | 'hideEmptyCustomSections'
+  | 'worktrees'
+  | 'repoMap'
+  | 'repoOfWorktree'
+  | 'defaultHostId'
+>
+
+export function createCustomSectionPlan(inputs: CustomSectionPlanInputs): CustomSectionPlan {
   const state = inputs.customSidebarSections
   if (!state) {
     return NO_CUSTOM_SECTIONS
   }
+  const hideEmpty = inputs.hideEmptyCustomSections ?? true
   let rows: readonly Worktree[] = inputs.worktrees
   const repoOf =
     inputs.repoOfWorktree ?? ((worktree: Worktree) => inputs.repoMap.get(worktree.repoId))
@@ -101,42 +112,6 @@ export function createCustomSectionPlan(
   const sectionKeys = new Set(customSections.map((section) => getCustomSectionGroupKey(section.id)))
   const folderMembers = new Map<string, RenderableFolderWorkspace>()
   const itemsBySectionId = new Map<string, Worktree[]>()
-
-  const assignCustomSections = (
-    childrenByParentIdentity: ReadonlyMap<string, readonly Worktree[]>
-  ): Map<string, string> => {
-    const visible = new Map(rows.map((row) => [identityOf(row), row]))
-    const isExplicitRoot = (row: Worktree): boolean =>
-      row.isPinned === true || sectionIdByMember.has(identityOf(row))
-    const assigned = new Map<string, string>()
-    for (const row of rows) {
-      const sectionId = sectionIdByMember.get(identityOf(row))
-      if (!sectionId || row.isPinned === true) {
-        continue
-      }
-      assigned.set(identityOf(row), sectionId)
-      const seen = new Set([identityOf(row)])
-      const pending = [...(childrenByParentIdentity.get(identityOf(row)) ?? [])]
-      while (pending.length > 0) {
-        const current = pending.pop()
-        if (!current || seen.has(identityOf(current))) {
-          continue
-        }
-        const identity = identityOf(current)
-        seen.add(identity)
-        const visibleRow = visible.get(identity)
-        if (visibleRow && isExplicitRoot(visibleRow)) {
-          continue
-        }
-        if (visibleRow) {
-          assigned.set(identity, sectionId)
-        }
-        // Why: like Pinned, walk through hidden rows so a visible grandchild still follows.
-        pending.push(...(childrenByParentIdentity.get(identity) ?? []))
-      }
-    }
-    return assigned
-  }
 
   const sectionItems = (section: CustomSidebarSection, assigned: ReadonlyMap<string, string>) => {
     const inSection = rows.filter((row) => assigned.get(identityOf(row)) === section.id)
@@ -163,24 +138,27 @@ export function createCustomSectionPlan(
     const items = itemsBySectionId.get(section.id) ?? []
     const folders = section.members.flatMap((member) => folderMembers.get(member) ?? [])
     const hasRows = items.length > 0 || folders.length > 0
+    if (hideEmpty && !hasRows) {
+      return
+    }
+    const hostScope = hasRows
+      ? {
+          hostWorktreeCounts: getLaneHostWorktreeCounts(
+            items,
+            folders,
+            repoOf,
+            inputs.defaultHostId
+          ),
+          hostWorktreeIds: getLaneHostWorktreeIds(items, folders, repoOf, inputs.defaultHostId)
+        }
+      : {}
     result.push({
       type: 'header',
       key,
       label: section.name,
       count: items.length + folders.length,
       icon: { kind: 'all' },
-      // Why: an empty section has no host, and a host-scoped header with no host would be dropped.
-      ...(hasRows
-        ? {
-            hostWorktreeCounts: getLaneHostWorktreeCounts(
-              items,
-              folders,
-              repoOf,
-              inputs.defaultHostId
-            ),
-            hostWorktreeIds: getLaneHostWorktreeIds(items, folders, repoOf, inputs.defaultHostId)
-          }
-        : {}),
+      ...hostScope,
       worktreeIds: items.map((worktree) => worktree.id)
     })
     if (collapsedGroups.has(key)) {
@@ -236,7 +214,7 @@ export function createCustomSectionPlan(
     placement: LineagePlacement,
     childrenByParentIdentity: ReadonlyMap<string, readonly Worktree[]>
   ) => {
-    const assigned = assignCustomSections(childrenByParentIdentity)
+    const assigned = assignCustomSectionRows(rows, sectionIdByMember, childrenByParentIdentity)
     const pinnedRows = placement.pinned.filter((row) => !assigned.has(identityOf(row)))
     const pinned = inDisplayOrder(
       orderByRank(

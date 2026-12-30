@@ -13,6 +13,7 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { WorkspacePortScanResult } from '../../../../../shared/workspace/ports/workspace-ports'
 import type { HostedReviewInfo } from '../../../../../shared/source-control/hosted-review/hosted-review-contracts'
+import type { CustomSidebarSectionsState } from '../../../../../shared/custom-sidebar-sections/custom-sidebar-sections-state'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 
 export function buildWorktreeJumpPaletteDocumentIndex({
@@ -24,7 +25,8 @@ export function buildWorktreeJumpPaletteDocumentIndex({
   prCache,
   issueCache,
   workspacePortScan,
-  checksReviewByWorktree
+  checksReviewByWorktree,
+  customSidebarSections
 }: {
   worktrees: readonly Worktree[]
   repoMap: ReadonlyMap<string, Repo>
@@ -35,6 +37,7 @@ export function buildWorktreeJumpPaletteDocumentIndex({
   issueCache: AppState['issueCache'] | null
   workspacePortScan: WorkspacePortScanResult | null
   checksReviewByWorktree: ReadonlyMap<Worktree, HostedReviewInfo | null>
+  customSidebarSections?: CustomSidebarSectionsState | null
 }): Map<string, PaletteDocument> {
   const hostLabelByWorktreeId = new Map<string, string>()
   for (const worktree of worktrees) {
@@ -57,7 +60,8 @@ export function buildWorktreeJumpPaletteDocumentIndex({
       issueCache,
       workspacePortsByWorktreeId: getWorkspacePortsByWorktreeId(workspacePortScan),
       checksReviewByWorktree,
-      hostLabelByWorktreeId
+      hostLabelByWorktreeId,
+      customSidebarSections
     }
   )
 }

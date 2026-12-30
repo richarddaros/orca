@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_CUSTOM_SECTIONS,
   PINNED_CUSTOM_SECTION_ID,
   addCustomSection,
   deleteCustomSection,
@@ -83,6 +84,21 @@ describe('section edits', () => {
       'pinned'
     ])
     expect(moveCustomSection(initial, 'mcf', 1)).toBe(initial)
+  })
+
+  it('scales to MAX_CUSTOM_SECTIONS (1000) and refuses adding past the cap', () => {
+    expect(MAX_CUSTOM_SECTIONS).toBe(1000)
+    const rawSections = [
+      { id: PINNED_CUSTOM_SECTION_ID, name: '', members: [] },
+      ...Array.from({ length: MAX_CUSTOM_SECTIONS - 1 }, (_, i) => ({
+        id: `s-${i}`,
+        name: `Section ${i}`,
+        members: []
+      }))
+    ]
+    const normalized = normalizeCustomSidebarSections({ sections: rawSections })
+    expect(normalized.sections).toHaveLength(MAX_CUSTOM_SECTIONS)
+    expect(addCustomSection(normalized, { id: 'overflow', name: 'Overflow' })).toBe(normalized)
   })
 })
 

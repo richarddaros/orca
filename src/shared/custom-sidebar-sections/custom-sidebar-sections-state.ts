@@ -10,7 +10,8 @@ export const FORK_LOCAL_UI_FIELDS = [
 export const PINNED_CUSTOM_SECTION_ID = 'pinned'
 
 export const CUSTOM_SECTION_KEY_PREFIX = 'custom-section:'
-const MAX_SECTIONS = 50
+export const MAX_CUSTOM_SECTIONS = 1000
+const MAX_SECTIONS = MAX_CUSTOM_SECTIONS
 const MAX_MEMBERS_PER_SECTION = 500
 export const MAX_CUSTOM_SECTION_NAME_LENGTH = 60
 

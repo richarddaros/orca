@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react'
-import { ArrowDown, ArrowUp, ListMinus, ListPlus } from 'lucide-react'
+import React, { useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, ListMinus, ListPlus, Search } from 'lucide-react'
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -25,6 +25,8 @@ import { useShownCustomSidebarSections } from './use-shown-custom-sidebar-sectio
 
 type CardMenuItemsProps = { worktree: Worktree; disabled: boolean }
 
+const SECTION_FILTER_THRESHOLD = 8
+
 /** Fork (richarddaros/orca): section items for a workspace card's menu, after Pin/Unpin. */
 export function CustomSectionCardMenuItems(props: CardMenuItemsProps): React.JSX.Element | null {
   const sections = useShownCustomSidebarSections()
@@ -40,6 +42,18 @@ function SectionItems({
   const moveToSection = useAppStore((s) => s.moveWorkspaceToCustomSection)
   const removeFromSection = useAppStore((s) => s.removeWorkspaceFromCustomSection)
   const setDialog = useAppStore((s) => s.setCustomSectionDialog)
+  const [sectionFilter, setSectionFilter] = useState('')
+  const showFilter = sections.sections.length > SECTION_FILTER_THRESHOLD
+  const normalizedFilter = sectionFilter.trim().toLowerCase()
+  const filteredSections = useMemo(
+    () =>
+      normalizedFilter
+        ? sections.sections.filter((section) =>
+            getCustomSectionDisplayName(section).toLowerCase().includes(normalizedFilter)
+          )
+        : sections.sections,
+    [normalizedFilter, sections.sections]
+  )
   // Why: Move up/down skips members hidden by archive, filters or host scope, so one click always moves the card.
   const shownKeys = useMemo(
     () =>
@@ -67,21 +81,59 @@ function SectionItems({
   return (
     <>
       <DropdownMenuSeparator />
-      <DropdownMenuSub>
+      <DropdownMenuSub
+        onOpenChange={(open) => {
+          if (!open) {
+            setSectionFilter('')
+          }
+        }}
+      >
         <DropdownMenuSubTrigger disabled={disabled}>
           <ListPlus className="size-3.5" />
           {t('customSections.moveToSection', 'Move to section')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          {sections.sections.map((section) => (
-            <DropdownMenuItem
-              key={section.id}
-              disabled={section.id === current?.id}
-              onSelect={() => void moveToSection(workspace, section.id)}
+          {showFilter ? (
+            <div
+              className="border-b border-border px-2 py-1.5"
+              onClick={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
             >
-              <span className="max-w-48 truncate">{getCustomSectionDisplayName(section)}</span>
-            </DropdownMenuItem>
-          ))}
+              <div className="relative flex items-center">
+                <Search className="pointer-events-none absolute left-2 size-3 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={sectionFilter}
+                  aria-label={t('customSections.filterSections', 'Filter sections')}
+                  placeholder={t('customSections.filterSectionsPlaceholder', 'Filter sections…')}
+                  className="h-7 w-full rounded-md border border-border bg-background pr-2 pl-7 text-xs text-foreground placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-none"
+                  onChange={(event) => setSectionFilter(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Escape') {
+                      event.stopPropagation()
+                    }
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+          <div className="max-h-72 overflow-y-auto scrollbar-sleek">
+            {filteredSections.length > 0 ? (
+              filteredSections.map((section) => (
+                <DropdownMenuItem
+                  key={section.id}
+                  disabled={section.id === current?.id}
+                  onSelect={() => void moveToSection(workspace, section.id)}
+                >
+                  <span className="max-w-48 truncate">{getCustomSectionDisplayName(section)}</span>
+                </DropdownMenuItem>
+              ))
+            ) : (
+              <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                {t('customSections.noMatchingSections', 'No matching sections')}
+              </p>
+            )}
+          </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setDialog({ mode: 'create', firstMember: workspace })}>
             {t('customSections.newSectionWithWorkspace', 'New section with this workspace')}

@@ -17,6 +17,7 @@ export type PaletteSupportingKind =
   | 'port'
   | 'task'
   | 'automation'
+  | 'section'
 
 export function getPaletteSupportingAccessibilityLabel(kind: PaletteSupportingKind): string {
   switch (kind) {
@@ -37,6 +38,8 @@ export function getPaletteSupportingAccessibilityLabel(kind: PaletteSupportingKi
       return translate('auto.lib.worktreePaletteEvidence.linkedIssue', 'Linked issue')
     case 'port':
       return translate('auto.lib.worktreePaletteEvidence.listeningPort', 'Listening port')
+    case 'section':
+      return translate('auto.lib.worktreePaletteEvidence.customSection', 'Custom section')
   }
 }
 
@@ -62,6 +65,21 @@ export function buildWorktreeCommentEvidence(comment: string): PaletteComposedEv
     kind: 'comment',
     accessibilityLabel: getPaletteSupportingAccessibilityLabel('comment'),
     parts: [{ key: 'text', text: comment, profile: 'prose' }]
+  })
+}
+
+export function buildWorktreeSectionEvidence(
+  sectionName: string | undefined
+): PaletteComposedEvidence | null {
+  const trimmed = sectionName?.trim() ?? ''
+  if (!trimmed) {
+    return null
+  }
+  return composePaletteEvidence({
+    id: 'section',
+    kind: 'section',
+    accessibilityLabel: getPaletteSupportingAccessibilityLabel('section'),
+    parts: [{ key: 'name', text: trimmed, profile: 'structured-label' }]
   })
 }
 

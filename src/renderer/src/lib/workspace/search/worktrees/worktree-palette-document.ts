@@ -17,8 +17,15 @@ import {
   buildWorktreeLinkedTaskEvidence,
   buildWorktreePortEvidence,
   buildWorktreeReviewEvidence,
+  buildWorktreeSectionEvidence,
   type WorktreePaletteReviewSource
 } from './worktree-palette-evidence'
+import {
+  buildCustomSectionNameIndex,
+  resolveWorktreeCustomSectionName,
+  type CustomSectionNameIndex
+} from '../../../../../../shared/custom-sidebar-sections/custom-section-lookup'
+import type { CustomSidebarSectionsState } from '../../../../../../shared/custom-sidebar-sections/custom-sidebar-sections-state'
 import {
   resolveWorktreeBranchLabel,
   resolveWorktreeDisplayName
@@ -59,6 +66,8 @@ export type WorktreePaletteDocumentSources = {
   >
   checksReviewByWorktree?: ReadonlyMap<Worktree, HostedReviewInfo | null>
   hostLabelByWorktreeId?: ReadonlyMap<string, string>
+  customSidebarSections?: CustomSidebarSectionsState | null
+  customSectionNameIndex?: CustomSectionNameIndex | null
   evidencePolicy?: WorktreePaletteEvidencePolicy
 }
 
@@ -141,9 +150,14 @@ function buildEvidence(
     return comment ? [comment] : []
   }
 
+  const sectionIndex =
+    sources.customSectionNameIndex !== undefined
+      ? sources.customSectionNameIndex
+      : buildCustomSectionNameIndex(sources.customSidebarSections)
   const ports = sources.workspacePortsByWorktreeId?.get(worktree.id) ?? []
   const units = [
     comment,
+    buildWorktreeSectionEvidence(resolveWorktreeCustomSectionName(worktree, sectionIndex)),
     buildWorktreeAutomationEvidence(worktree),
     buildWorktreeLinkedTaskEvidence(worktree),
     buildWorktreeReviewEvidence(resolveReviewSource(worktree, repo, sources)),
@@ -221,12 +235,19 @@ export function buildWorktreePaletteDocuments(
   worktrees: readonly Worktree[],
   sources: WorktreePaletteDocumentSources
 ): Map<string, PaletteDocument> {
+  const preparedSources: WorktreePaletteDocumentSources =
+    sources.customSectionNameIndex === undefined && sources.customSidebarSections
+      ? {
+          ...sources,
+          customSectionNameIndex: buildCustomSectionNameIndex(sources.customSidebarSections)
+        }
+      : sources
   const documents = new Map<string, PaletteDocument>()
   for (const worktree of worktrees) {
     // Bare repoId::path repeats across hosts; host identity prevents twins overwriting searchable names (STA-4343).
     documents.set(
       getPaletteWorktreeIdentity(worktree),
-      buildWorktreePaletteDocument(worktree, sources)
+      buildWorktreePaletteDocument(worktree, preparedSources)
     )
   }
   return documents

@@ -191,6 +191,7 @@ export function useWorktreeJumpPaletteStoreState({
   )
   const lastVisitedAtByWorktreeId = useAppStore((state) => state.lastVisitedAtByWorktreeId)
   const workspacePortScan = useAppStore((state) => state.workspacePortScan?.result ?? null)
+  const customSidebarSections = useAppStore((state) => state.customSidebarSections)
   const openNewBrowserTabInActiveWorkspace = useAppStore(
     (state) => state.openNewBrowserTabInActiveWorkspace
   )
@@ -269,6 +270,7 @@ export function useWorktreeJumpPaletteStoreState({
     alwaysShowDefaultBranchWorkspace,
     lastVisitedAtByWorktreeId,
     workspacePortScan,
+    customSidebarSections,
     openNewBrowserTabInActiveWorkspace,
     openNewMarkdownInActiveWorkspace,
     openNewTerminalTabInActiveWorkspace,
