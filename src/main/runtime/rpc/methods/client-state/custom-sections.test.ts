@@ -204,4 +204,80 @@ describe('customSections local-only RPC methods', () => {
     const overflow = ErrReply.parse(await call('customSections.create', { name: 'Overflow' }))
     expect(overflow.error.message).toContain(String(MAX_CUSTOM_SECTIONS))
   })
+
+  it('preserves every member on concurrent assign calls without duplicating createIfMissing sections', async () => {
+    const w1 = makeWorktreeRecord('repo-1::/tmp/w1', { isPinned: true })
+    const w2 = makeWorktreeRecord('repo-1::/tmp/w2', { isPinned: false })
+    const w3 = makeWorktreeRecord('repo-1::/tmp/w3', { isPinned: true })
+    const { call } = createHarness({
+      worktrees: {
+        'id:repo-1::/tmp/w1': w1,
+        'id:repo-1::/tmp/w2': w2,
+        'id:repo-1::/tmp/w3': w3
+      }
+    })
+
+    const results = await Promise.all([
+      call('customSections.assign', {
+        section: 'Canal #paralelo',
+        worktree: 'id:repo-1::/tmp/w1',
+        createIfMissing: true
+      }),
+      call('customSections.assign', {
+        section: 'Canal #paralelo',
+        worktree: 'id:repo-1::/tmp/w2',
+        createIfMissing: true
+      }),
+      call('customSections.assign', {
+        section: 'Canal #paralelo',
+        worktree: 'id:repo-1::/tmp/w3',
+        createIfMissing: true
+      })
+    ])
+    for (const reply of results) {
+      expect(OkReply.parse(reply).ok).toBe(true)
+    }
+
+    const listed = OkReply.parse(await call('customSections.list')).result
+    const sections = z
+      .array(z.object({ id: z.string(), name: z.string(), members: z.array(z.string()) }))
+      .parse(listed.sections)
+    const created = sections.filter((section) => section.name === 'Canal #paralelo')
+    expect(created).toHaveLength(1)
+    expect(created[0]?.members).toEqual([
+      'local|repo-1::/tmp/w1',
+      'local|repo-1::/tmp/w2',
+      'local|repo-1::/tmp/w3'
+    ])
+  })
+
+  it('reuses an existing section on repeated assign --create-if-missing with names longer than 60 chars', async () => {
+    const longName =
+      'Slack Thread Muito Longa Para Testar Truncamento Em Sessenta Caracteres Sem Duplicar'
+    const { call } = createHarness()
+
+    const first = OkReply.parse(
+      await call('customSections.assign', {
+        section: longName,
+        memberKey: 'local|repo-1::/tmp/a',
+        createIfMissing: true
+      })
+    ).result
+    const second = OkReply.parse(
+      await call('customSections.assign', {
+        section: longName,
+        memberKey: 'local|repo-1::/tmp/b',
+        createIfMissing: true
+      })
+    ).result
+
+    expect(first.created).toBe(true)
+    expect(second.created).toBe(false)
+    const listed = OkReply.parse(await call('customSections.list')).result
+    const sections = z
+      .array(z.object({ id: z.string(), name: z.string(), members: z.array(z.string()) }))
+      .parse(listed.sections)
+    expect(sections).toHaveLength(2)
+    expect(sections[1]?.members).toEqual(['local|repo-1::/tmp/a', 'local|repo-1::/tmp/b'])
+  })
 })

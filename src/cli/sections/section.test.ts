@@ -145,8 +145,16 @@ describe('CLI `orca section` handlers', () => {
   it('rejects remote runtimes and remote selection flags', async () => {
     const remoteFlag = makeContext({ flags: { environment: 'sandbox' } })
     await expect(SECTION_HANDLERS['section list']!(remoteFlag.ctx)).rejects.toThrow('--environment')
+    expect(remoteFlag.call).not.toHaveBeenCalled()
+
+    const pairingFlag = makeContext({ flags: { 'pairing-code': 'orca://pair?token=abc' } })
+    await expect(SECTION_HANDLERS['section list']!(pairingFlag.ctx)).rejects.toThrow(
+      '--pairing-code'
+    )
+    expect(pairingFlag.call).not.toHaveBeenCalled()
 
     const remoteClient = makeContext({ isRemote: true })
     await expect(SECTION_HANDLERS['section list']!(remoteClient.ctx)).rejects.toThrow('local-only')
+    expect(remoteClient.call).not.toHaveBeenCalled()
   })
 })
