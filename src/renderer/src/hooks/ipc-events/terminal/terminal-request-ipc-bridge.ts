@@ -74,6 +74,7 @@ export function registerTerminalRequestIpcBridge(unsubs: (() => void)[]): void {
                 ...(data.command ? { command: data.command } : {}),
                 ...(data.env ? { env: data.env } : {}),
                 ...(data.envToDelete ? { envToDelete: data.envToDelete } : {}),
+                ...(data.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
                 ...(data.launchConfig ? { launchConfig: data.launchConfig } : {}),
                 ...(data.resumeProviderSession
                   ? { resumeProviderSession: data.resumeProviderSession }

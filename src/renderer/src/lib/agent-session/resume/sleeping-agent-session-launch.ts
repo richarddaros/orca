@@ -17,6 +17,10 @@ import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktre
 import { runtimeEnvironmentIdUnlessTwin } from '@/lib/workspace/ownership/resolve-owner'
 import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { resolveResumeLaunchRecipe } from '../../../../../shared/agent-launch/choices/resume-launch-recipe'
+import {
+  resolveClaudeResumeProfilePin,
+  withClaudeResumeProfileEnv
+} from '../../../../../shared/agent-accounts/claude/claude-transcript-config-dir'
 import { translate } from '@/i18n/i18n'
 import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 
@@ -65,11 +69,19 @@ export function launchSleepingAgentSession(
   const state = useAppStore.getState()
   const launchConfig = record.launchConfig
   const resumeTarget = getResumeLaunchTarget(record.worktreeId)
+  const recipe = resolveResumeLaunchRecipe(launchConfig, record.agent, record.providerSession)
+  // Fork-owned (richarddaros/orca): restore explicit/external CLAUDE_CONFIG_DIR pins on sleeping-session wake.
+  const claudeProfilePin = resolveClaudeResumeProfilePin({
+    agent: record.agent,
+    agentEnv: recipe.agentEnv,
+    transcriptPath: record.providerSession.transcriptPath
+  })
   const startupPlan = buildAgentResumeStartupPlan({
     agent: record.agent,
     providerSession: record.providerSession,
     cmdOverrides: state.settings?.agentCmdOverrides ?? {},
-    ...resolveResumeLaunchRecipe(launchConfig, record.agent, record.providerSession),
+    ...recipe,
+    agentEnv: withClaudeResumeProfileEnv(recipe.agentEnv, claudeProfilePin),
     platform: resumeTarget.platform,
     agentHostPlatform: resumeTarget.agentHostPlatform,
     shell: resumeTarget.shell,
@@ -91,6 +103,7 @@ export function launchSleepingAgentSession(
     pendingStartup: {
       command: startupPlan.launchCommand,
       ...(startupPlan.env ? { env: startupPlan.env } : {}),
+      ...(claudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       launchConfig: startupPlan.launchConfig,
       resumeProviderSession: record.providerSession,
       resumeOrigin: 'saved',

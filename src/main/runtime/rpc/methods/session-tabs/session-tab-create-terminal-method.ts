@@ -33,6 +33,7 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
       cwd: params.cwd,
       ...(params.env ? { env: params.env } : {}),
       ...(params.envToDelete ? { envToDelete: params.envToDelete } : {}),
+      ...(params.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       startupCommandDelivery: params.startupCommandDelivery,
       agent: params.agent,
       ...(params.agentPrompt !== undefined ? { agentPrompt: params.agentPrompt } : {}),

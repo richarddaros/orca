@@ -11,6 +11,7 @@ import type { AgentSessionResumeClaim } from './agent-session-resume-claims'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
 import { personWorkspacePartition } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import { stripClaudeProfilePinForAccountSwitch } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 
 export type AgentPaneRestartRefusal =
   /** Not a live terminal of this host's own (an SSH relay or another server's pane). */
@@ -44,7 +45,8 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
     ptyId: string,
     session: { agent: TuiAgent; providerSession: AgentProviderSessionMetadata | null },
     stillCurrent: () => boolean | Promise<boolean> = () => true,
-    beforeStop: (current: RuntimePtyWorktreeRecord) => boolean = () => true
+    beforeStop: (current: RuntimePtyWorktreeRecord) => boolean = () => true,
+    options?: { forAccountSwitch?: boolean }
   ): Promise<AgentPaneRestartResult> {
     const pty = this.ptysById.get(ptyId)
     const recorded = this.paneOfPty(pty)
@@ -72,7 +74,7 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
     try {
       // Resolved before the stop, so nothing after it can leave the pane without its agent.
       const { providerSession } = session
-      const resume = await this.resolveTerminalWorkspaceLaunchScope(
+      const resolvedResume = await this.resolveTerminalWorkspaceLaunchScope(
         `id:${physicalWorkspaceOf(pty.worktreeId)}`
       )
         .then((workspace) =>
@@ -85,9 +87,12 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
             : this.resolveMobileSessionTerminalCommand(workspace, { agent: session.agent })
         )
         .catch(() => null)
-      if (!resume) {
+      if (!resolvedResume) {
         return { ok: false, reason: 'no_resume_command' }
       }
+      const resume = options?.forAccountSwitch
+        ? stripClaudeProfilePinForAccountSwitch(resolvedResume)
+        : resolvedResume
       const ownPaneKey = makePaneKey(tabId, pane.leafId)
       const resumed = providerSession ? { agent: session.agent, providerSession } : null
       // Held from before the live-pane check, so no other resume can start this conversation
@@ -208,6 +213,7 @@ export abstract class OrcaRuntimeWithRestartAgentPaneInPlace extends OrcaRuntime
           {
             command: resume.command,
             env: resume.env,
+            ...(resume.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
             startupCommandDelivery: resume.startupCommandDelivery,
             launchConfig: resume.launchConfig,
             launchAgent: resume.launchAgent,

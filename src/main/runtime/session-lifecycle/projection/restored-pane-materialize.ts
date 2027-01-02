@@ -267,6 +267,7 @@ export abstract class OrcaRuntimeWithRestoredPaneStart extends OrcaRuntimeWithBu
           cwd: tab.startupCwd,
           command: agentStartup.command,
           env: agentStartup.env,
+          ...(agentStartup.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
           startupCommandDelivery: agentStartup.startupCommandDelivery,
           launchConfig: agentStartup.launchConfig,
           ...(trigger.launchToken ? { launchToken: trigger.launchToken } : {}),

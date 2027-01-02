@@ -303,7 +303,9 @@ export abstract class OrcaRuntimeWithClaudeRunningPaneAccountMove extends OrcaRu
       const result = await this.restartAgentPaneInPlace(
         restarting,
         { agent: 'claude', providerSession: session },
-        () => this.claudePaneStillMoves(restarting, session, attempt > 0)
+        () => this.claudePaneStillMoves(restarting, session, attempt > 0),
+        undefined,
+        { forAccountSwitch: true }
       )
       if (!result.ok) {
         // After a stop (create_failed) the pane shows a failed start; a view or Start resumes it.

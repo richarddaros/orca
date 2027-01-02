@@ -277,6 +277,7 @@ export default function AiVaultSessionDropLayer({
             ...(payload.sessionCwd ? { cwd: payload.sessionCwd } : {}),
             ...(startup.env ? { env: startup.env } : {}),
             ...(startup.envToDelete ? { envToDelete: startup.envToDelete } : {}),
+            ...(startup.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
             ...(startup.launchConfig ? { launchConfig: startup.launchConfig } : {}),
             ...(providerSession ? { providerSession } : {}),
             targetGroupId: dropTarget.groupId,

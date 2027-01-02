@@ -29,6 +29,7 @@ export function launchAiVaultSessionInNewTab(args: {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   launchConfig?: SleepingAgentLaunchConfig
   providerSession?: AgentProviderSessionMetadata
   targetGroupId?: string
@@ -59,6 +60,7 @@ export function launchAiVaultSessionInNewTab(args: {
         ...(args.cwd ? { cwd: args.cwd } : {}),
         ...(args.env ? { env: args.env } : {}),
         ...(args.envToDelete ? { envToDelete: args.envToDelete } : {}),
+        ...(args.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
         ...(args.launchConfig ? { launchConfig: args.launchConfig } : {}),
         ...(args.providerSession ? { providerSession: args.providerSession } : {}),
         ...(args.launchConfig ? { agentArgs: args.launchConfig.agentArgs } : {}),
@@ -93,6 +95,7 @@ export function launchAiVaultSessionInNewTab(args: {
       command: args.command,
       ...(args.env ? { env: args.env } : {}),
       ...(args.envToDelete ? { envToDelete: args.envToDelete } : {}),
+      ...(args.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       ...(args.launchConfig ? { launchConfig: args.launchConfig, launchAgent: args.agent } : {}),
       ...(args.providerSession ? { resumeProviderSession: args.providerSession } : {}),
       telemetry: {

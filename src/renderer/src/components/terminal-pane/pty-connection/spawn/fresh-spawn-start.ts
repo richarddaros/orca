@@ -123,6 +123,7 @@ export function bindStartFreshSpawn(session: ConnectPanePtySession): void {
       ...(startupOverride?.env
         ? { env: session.mergeStartupEnvWithPaneIdentity(startupOverride.env) }
         : {}),
+      ...(startupOverride?.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       ...(coldRestoreOverride
         ? {
             launchConfig: coldRestoreOverride.launchConfig,

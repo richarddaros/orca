@@ -11,6 +11,8 @@ export type PendingStartupCommand = {
   resumeSource?: SavedResumeStartupSource
   isCurrent?: () => boolean
   env?: Record<string, string>
+  /** Fork-owned (richarddaros/orca): preserves an explicit per-session CLAUDE_CONFIG_DIR pin on restore. */
+  explicitClaudeProfilePin?: boolean
 }
 
 export type FreshSpawnOptions = {

@@ -9,6 +9,10 @@ import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-confi
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
 import type { ClaudeRuntimeAuthPreparation } from '../../claude-accounts/runtime-auth/runtime-auth-types'
+import {
+  isExplicitClaudeProfileAccountEnv,
+  mergeClaudeEnvRespectingExplicitPin
+} from '../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 import { AGENT_SESSION_ACCOUNT_ENV_RUNTIME_CAPABILITY } from '../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
 import {
   wslOrcadHostDistro,
@@ -205,7 +209,23 @@ export async function withWslOrcadAccountEnv(
     return { ok: true, params }
   }
   if (plan.field === 'accountEnv') {
-    return { ok: true, params: { ...params, accountEnv: env } }
+    // Fork-owned (richarddaros/orca): preserve explicit per-session CLAUDE_CONFIG_DIR pins if caller supplied accountEnv.
+    const existingAccountEnv = stringRecord(params.accountEnv)
+    const accountEnv = isExplicitClaudeProfileAccountEnv(existingAccountEnv)
+      ? mergeClaudeEnvRespectingExplicitPin(existingAccountEnv, env, true)
+      : env
+    return { ok: true, params: { ...params, accountEnv } }
   }
-  return { ok: true, params: { ...params, env: { ...stringRecord(params.env), ...env } } }
+  // Fork-owned (richarddaros/orca): keep explicit per-session CLAUDE_CONFIG_DIR pins over WSL host account overlays.
+  return {
+    ok: true,
+    params: {
+      ...params,
+      env: mergeClaudeEnvRespectingExplicitPin(
+        stringRecord(params.env),
+        env,
+        params.explicitClaudeProfilePin === true
+      )
+    }
+  }
 }

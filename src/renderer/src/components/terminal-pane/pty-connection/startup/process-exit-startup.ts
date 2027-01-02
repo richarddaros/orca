@@ -9,6 +9,7 @@ export function toProcessExitStartup(
     ? {
         command: startup.command,
         env: startup.env,
+        ...(startup.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
         launchConfig: startup.launchConfig,
         resumeProviderSession: startup.resumeProviderSession,
         launchToken: startup.launchToken,

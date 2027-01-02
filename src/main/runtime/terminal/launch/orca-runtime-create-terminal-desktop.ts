@@ -39,6 +39,7 @@ export async function createDesktopTerminal(
       command: opts.command,
       cwd: opts.cwd,
       ...(opts.env ? { env: opts.env } : {}),
+      ...(opts.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       ...(opts.launchConfig ? { launchConfig: opts.launchConfig } : {}),
       ...(opts.resumeProviderSession ? { resumeProviderSession: opts.resumeProviderSession } : {}),
       ...(opts.launchToken ? { launchToken: opts.launchToken } : {}),
