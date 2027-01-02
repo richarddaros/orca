@@ -185,6 +185,7 @@ export abstract class OrcaRuntimeWithResumeAgentSessionInWorkspace extends OrcaR
         wslUserAct: true,
         command: resume.command,
         env: resume.env,
+        ...(resume.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
         startupCommandDelivery: resume.startupCommandDelivery,
         launchConfig: resume.launchConfig,
         launchAgent: resume.launchAgent,

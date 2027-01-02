@@ -33,6 +33,7 @@ export type MobileTerminalCreateOptions = {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   startupCommandDelivery?: WorktreeStartupLaunch['startupCommandDelivery']
   agent?: TuiAgent
   agentPrompt?: string
@@ -58,6 +59,8 @@ export type OwnedMobileTerminalCreateOptions = {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  /** Fork-owned (richarddaros/orca): preserves an explicit per-session CLAUDE_CONFIG_DIR pin through createTerminal. */
+  explicitClaudeProfilePin?: boolean
   startupCommandDelivery?: WorktreeStartupLaunch['startupCommandDelivery']
   identity?: { tabId: string; leafId: string; sessionId?: string }
   createMutation?: { clientIdentity: string; id: string }
@@ -113,6 +116,7 @@ export abstract class OrcaRuntimeWithCreateMobileSessionTerminal extends OrcaRun
       cwd?: string
       env?: Record<string, string>
       envToDelete?: string[]
+      explicitClaudeProfilePin?: boolean
       startupCommandDelivery?: WorktreeStartupLaunch['startupCommandDelivery']
       agent?: TuiAgent
       agentPrompt?: string

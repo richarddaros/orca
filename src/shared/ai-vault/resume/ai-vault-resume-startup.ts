@@ -33,6 +33,7 @@ import { assertOpenCodeCopyUsesLocalStore } from '../../agent-launch/startup/ope
 import { CLI_CONVERSATION_ADOPTING_AGENTS } from '../../agent-session/view/structured-agent-cli-conversation-adoption'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import { managedDataAccountResumeEnv } from '../../agent-launch/environment/managed-data-account-resume'
+import { extractExternalClaudeProfileConfigDir } from '../../agent-accounts/claude/claude-transcript-config-dir'
 import { buildAntigravityReferenceStartup } from './ai-vault-antigravity-reference-startup'
 
 export type AiVaultResumeCommandSession = Pick<
@@ -49,6 +50,8 @@ export type AiVaultResumeStartup = {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  /** Fork-owned (richarddaros/orca): preserves an external Claude profile dir pin through PTY spawn. */
+  explicitClaudeProfilePin?: boolean
   launchConfig?: SleepingAgentLaunchConfig
   providerSession?: AgentProviderSessionMetadata
 }
@@ -93,6 +96,10 @@ export function getAiVaultAgentProviderSession(
   if (session.agent === 'hermes' && session.filePath?.includes('#')) {
     return { key: 'session_id', id: session.sessionId, transcriptPath: session.filePath }
   }
+  // Fork-owned (richarddaros/orca): carry external Claude profile transcriptPath so paired-host ensureAgentSession pins CLAUDE_CONFIG_DIR.
+  if (session.agent === 'claude' && extractExternalClaudeProfileConfigDir(session.filePath)) {
+    return { key: 'session_id', id: session.sessionId, transcriptPath: session.filePath }
+  }
   return { key: 'session_id', id: session.sessionId }
 }
 
@@ -120,6 +127,9 @@ export function buildAiVaultLocalResumeStartup(
   const resumeFilePath = normalizeAiVaultResumeFilePath(session.filePath, platform)
   const kiroHome = session.agent === 'kiro' ? kiroHomeFromSessionFilePath(resumeFilePath) : null
   const dshHome = session.agent === 'dsh' ? dshHomeFromSessionFilePath(resumeFilePath) : null
+  // Fork-owned (richarddaros/orca): pin custom/external Claude profile folders from the transcript path.
+  const claudeProfileConfigDir =
+    session.agent === 'claude' ? extractExternalClaudeProfileConfigDir(resumeFilePath) : null
   // Why: Pi resumes by transcript path, spelled for the shell it runs in (#24408).
   const localProviderSession = getAiVaultAgentProviderSession({
     ...session,
@@ -160,7 +170,8 @@ export function buildAiVaultLocalResumeStartup(
         ...resolveTuiAgentLaunchEnv(session.agent, settings, platform),
         ...managedDataAccountResumeEnv(session),
         ...(kiroHome ? { KIRO_HOME: kiroHome } : {}),
-        ...(dshHome ? { DSH_HOME: dshHome } : {})
+        ...(dshHome ? { DSH_HOME: dshHome } : {}),
+        ...(claudeProfileConfigDir ? { CLAUDE_CONFIG_DIR: claudeProfileConfigDir } : {})
       },
       resumeInLaunchCwd: true,
       ...(session.agent === 'omp' && resumeFilePath ? { ompResumeFilePath: resumeFilePath } : {})
@@ -191,6 +202,7 @@ export function buildAiVaultLocalResumeStartup(
                 clearEnvNames
               }),
         ...(startupPlan.env ? { env: startupPlan.env } : {}),
+        ...(claudeProfileConfigDir ? { explicitClaudeProfilePin: true } : {}),
         ...realHomeCodexResumeEnvDeletion(session),
         ...startupCwd,
         launchConfig: startupPlan.launchConfig,
@@ -213,6 +225,9 @@ export function buildAiVaultLocalResumeStartup(
       shell: liveShell,
       clearEnvNames
     }),
+    ...(claudeProfileConfigDir
+      ? { env: { CLAUDE_CONFIG_DIR: claudeProfileConfigDir }, explicitClaudeProfilePin: true }
+      : {}),
     ...startupCwd,
     ...realHomeCodexResumeEnvDeletion(session)
   }
@@ -224,9 +239,12 @@ export function buildAiVaultForkStartup(
 ): AiVaultResumeStartup | null {
   const { session, settings } = args
   const { platform, codexHome, liveShell } = args.host
+  const resumeFilePath = normalizeAiVaultResumeFilePath(session.filePath, platform)
+  const claudeProfileConfigDir =
+    session.agent === 'claude' ? extractExternalClaudeProfileConfigDir(resumeFilePath) : null
   const providerSession = getAiVaultAgentProviderSession({
     ...session,
-    filePath: normalizeAiVaultResumeFilePath(session.filePath, platform)
+    filePath: resumeFilePath
   })
   if (!providerSession || !isResumableTuiAgent(session.agent)) {
     return null
@@ -244,7 +262,10 @@ export function buildAiVaultForkStartup(
       undefined,
       resolveStartupShell(platform, liveShell)
     ),
-    agentEnv: resolveTuiAgentLaunchEnv(session.agent, settings, platform),
+    agentEnv: {
+      ...resolveTuiAgentLaunchEnv(session.agent, settings, platform),
+      ...(claudeProfileConfigDir ? { CLAUDE_CONFIG_DIR: claudeProfileConfigDir } : {})
+    },
     resumeInLaunchCwd: true,
     fork: true
   })
@@ -260,6 +281,7 @@ export function buildAiVaultForkStartup(
       shell: liveShell
     }),
     ...(plan.env ? { env: plan.env } : {}),
+    ...(claudeProfileConfigDir ? { explicitClaudeProfilePin: true } : {}),
     ...realHomeCodexResumeEnvDeletion(session),
     ...(session.cwd ? { cwd: session.cwd } : {}),
     launchConfig: plan.launchConfig

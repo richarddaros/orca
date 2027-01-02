@@ -105,6 +105,8 @@ export const TERMINAL_LIFECYCLE_METHODS = [
             startupCommandDelivery: params.startupCommandDelivery,
             env: params.env,
             envToDelete: params.envToDelete,
+            // Fork-owned (richarddaros/orca): preserve explicit per-session CLAUDE_CONFIG_DIR pin for paired/non-windowTab terminal.create calls.
+            ...(params.explicitClaudeProfilePin === true ? { explicitClaudeProfilePin: true } : {}),
             ...(params.launchConfig ? { launchConfig: params.launchConfig } : {}),
             ...(params.resumeProviderSession
               ? { resumeProviderSession: params.resumeProviderSession }

@@ -21,6 +21,10 @@ import {
 } from '@/lib/agent-session/resume/sleeping-record-execution-host-scope'
 import { resolveResumeLaunchRecipe } from '../../../../../../shared/agent-launch/choices/resume-launch-recipe'
 import {
+  resolveClaudeResumeProfilePin,
+  withClaudeResumeProfileEnv
+} from '../../../../../../shared/agent-accounts/claude/claude-transcript-config-dir'
+import {
   isResumableTuiAgent,
   normalizeAgentProviderSession
 } from '../../../../../../shared/agent-session/lifecycle/agent-session-resume'
@@ -115,11 +119,19 @@ export function bindBuildColdRestoreAgentResumeStartup(session: ConnectPanePtySe
         session.executionHostId
       )
     })
+    const recipe = resolveResumeLaunchRecipe(launchConfig, agent, providerSession)
+    // Fork-owned (richarddaros/orca): restore explicit/external CLAUDE_CONFIG_DIR pins across cold restore.
+    const claudeProfilePin = resolveClaudeResumeProfilePin({
+      agent,
+      agentEnv: recipe.agentEnv,
+      transcriptPath: providerSession.transcriptPath
+    })
     const startupPlan = buildAgentResumeStartupPlan({
       agent,
       providerSession,
       cmdOverrides: state.settings?.agentCmdOverrides ?? {},
-      ...resolveResumeLaunchRecipe(launchConfig, agent, providerSession),
+      ...recipe,
+      agentEnv: withClaudeResumeProfileEnv(recipe.agentEnv, claudeProfilePin),
       platform: resumeTarget.platform,
       agentHostPlatform: resumeTarget.agentHostPlatform,
       shell: resumeTarget.shell,
@@ -136,6 +148,7 @@ export function bindBuildColdRestoreAgentResumeStartup(session: ConnectPanePtySe
         ...startupPlan.env,
         ORCA_AGENT_LAUNCH_TOKEN: coldRestoreLaunchToken
       },
+      ...(claudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       launchConfig: startupPlan.launchConfig,
       resumeProviderSession: providerSession,
       connectionId:

@@ -271,6 +271,7 @@ type RuntimeTerminalCreateBaseRequestPayload = {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   launchConfig?: AgentSessionResume.SleepingAgentLaunchConfig
   resumeProviderSession?: AgentSessionResume.AgentProviderSessionMetadata
   launchToken?: string
@@ -286,12 +287,8 @@ type RuntimeTerminalCreateBaseRequestPayload = {
   shellOverride?: string
 }
 
-export type RuntimeTerminalCreateRequestPayload =
-  | (RuntimeTerminalCreateBaseRequestPayload & { source?: undefined })
-  | (RuntimeTerminalCreateBaseRequestPayload & {
-      worktreeId: string
-      source: 'runtime-session'
-    })
+export type RuntimeTerminalCreateRequestPayload = RuntimeTerminalCreateBaseRequestPayload &
+  ({ source?: undefined } | { worktreeId: string; source: 'runtime-session' })
 
 export type RuntimeTerminalSplit = {
   handle: string

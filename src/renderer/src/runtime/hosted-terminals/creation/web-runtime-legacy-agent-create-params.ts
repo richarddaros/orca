@@ -19,6 +19,7 @@ export function buildLegacyAgentCreateTerminalParams(
     cwd: args.cwd,
     ...(legacy.env ? { env: legacy.env } : {}),
     ...(args.envToDelete ? { envToDelete: args.envToDelete } : {}),
+    ...(args.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
     startupCommandDelivery: legacy.startupCommandDelivery,
     ...(legacy.launchConfig ? { launchConfig: legacy.launchConfig } : {}),
     ...(legacyAgentLaunch?.agentPrompt ? { agentPrompt: legacyAgentLaunch.agentPrompt } : {}),

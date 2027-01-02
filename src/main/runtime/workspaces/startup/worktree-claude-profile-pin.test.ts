@@ -30,6 +30,7 @@ function makeStartupBuilders(env: Record<string, string>) {
       startup: {
         command: 'claude',
         env,
+        launchConfig: { agentArgs: '', agentEnv: { ...env } },
         launchAgent: 'claude' as const,
         telemetry: claudeTelemetry
       },
@@ -40,6 +41,7 @@ function makeStartupBuilders(env: Record<string, string>) {
       startup: {
         command: 'claude',
         env,
+        launchConfig: { agentArgs: '', agentEnv: { ...env } },
         launchAgent: 'claude' as const,
         telemetry: claudeTelemetry
       },
@@ -54,13 +56,16 @@ describe('worktree create explicitClaudeProfilePin propagation invariant', () =>
     const agentResult = await resolveManagedWorktreeCreateStartup(
       {
         startupAgent: 'claude',
-        startupAccountEnv: { CLAUDE_CONFIG_DIR: PINNED_HOME }
+        startupAccountEnv: { CLAUDE_CONFIG_DIR: PINNED_HOME, TRANSIENT_ONLY: 'skip' }
       },
       [],
       builders
     )
     expect(agentResult.effectiveStartup?.explicitClaudeProfilePin).toBe(true)
     expect(agentResult.effectiveStartup?.env?.CLAUDE_CONFIG_DIR).toBe(PINNED_HOME)
+    expect(agentResult.effectiveStartup?.launchConfig?.agentEnv).toEqual({
+      CLAUDE_CONFIG_DIR: PINNED_HOME
+    })
 
     const merged = withHostAccountLaunchEnv(
       {
@@ -93,12 +98,15 @@ describe('worktree create explicitClaudeProfilePin propagation invariant', () =>
       {
         startupDraft: 'hello',
         startupDraftAgent: 'claude',
-        startupAccountEnv: { CLAUDE_CONFIG_DIR: PINNED_HOME }
+        startupAccountEnv: { CLAUDE_CONFIG_DIR: PINNED_HOME, TRANSIENT_ONLY: 'skip' }
       },
       [],
       builders
     )
     expect(draftResult.effectiveStartup?.explicitClaudeProfilePin).toBe(true)
+    expect(draftResult.effectiveStartup?.launchConfig?.agentEnv).toEqual({
+      CLAUDE_CONFIG_DIR: PINNED_HOME
+    })
   })
 
   it('leaves explicitClaudeProfilePin undefined when only agentDefaultEnv sets CLAUDE_CONFIG_DIR', async () => {
@@ -109,6 +117,9 @@ describe('worktree create explicitClaudeProfilePin propagation invariant', () =>
       builders
     )
     expect(result.effectiveStartup?.explicitClaudeProfilePin).toBeUndefined()
+    expect(result.effectiveStartup?.launchConfig?.agentEnv).toEqual({
+      CLAUDE_CONFIG_DIR: AGENT_DEFAULT_HOME
+    })
 
     const merged = withHostAccountLaunchEnv(
       {

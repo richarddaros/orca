@@ -12,6 +12,10 @@ import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-a
 import { buildAgentResumeStartupPlan } from '../../../../shared/agent-launch/startup/tui-agent-resume-startup'
 import { buildAgentStartupPlan } from '../../../../shared/agent-launch/startup/tui-agent-startup'
 import { resolveResumeLaunchRecipe } from '../../../../shared/agent-launch/choices/resume-launch-recipe'
+import {
+  resolveClaudeResumeProfilePin,
+  withClaudeResumeProfileEnv
+} from '../../../../shared/agent-accounts/claude/claude-transcript-config-dir'
 import { resolveAgentStartupPlanInputs } from '../../../../shared/agent-launch/startup/agent-startup-plan-inputs'
 import {
   resolveWslHostAgentLaunchInputs,
@@ -26,6 +30,7 @@ export type MobileTerminalCommandOptions = {
   command?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
   startupCommandDelivery?: WorktreeStartupLaunch['startupCommandDelivery']
   agent?: TuiAgent
   agentPrompt?: string
@@ -46,6 +51,8 @@ export type MobileTerminalCommand = {
   command?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  /** Fork-owned (richarddaros/orca): preserves an explicit per-session CLAUDE_CONFIG_DIR pin through runtime create. */
+  explicitClaudeProfilePin?: boolean
   startupCommandDelivery?: WorktreeStartupLaunch['startupCommandDelivery']
   launchConfig?: SleepingAgentLaunchConfig
   launchAgent?: TuiAgent
@@ -86,12 +93,20 @@ export abstract class OrcaRuntimeWithResolveMobileSessionTerminalCommand extends
     }
     const launchRuntime = this.resolveAgentLaunchRuntime(workspace, record.agent)
     const { launchConfig } = record
+    const recipe = resolveResumeLaunchRecipe(launchConfig, record.agent, providerSession)
+    // Fork-owned (richarddaros/orca): restore explicit/external CLAUDE_CONFIG_DIR pins in main-owned resumes.
+    const claudeProfilePin = resolveClaudeResumeProfilePin({
+      agent: record.agent,
+      agentEnv: recipe.agentEnv,
+      transcriptPath: providerSession.transcriptPath
+    })
     // Throws WslHostWindowsOnlyAgentError; callers choose refusal or a plain-shell restore.
     const resumeInputs = resolveWslHostAgentResumeInputs({
       agent: record.agent,
       providerSession,
       cmdOverrides: settings.agentCmdOverrides ?? {},
-      ...resolveResumeLaunchRecipe(launchConfig, record.agent, providerSession),
+      ...recipe,
+      agentEnv: withClaudeResumeProfileEnv(recipe.agentEnv, claudeProfilePin),
       platform: launchRuntime.platform,
       shell: agentLaunchQuotingShell(launchRuntime),
       isRemote: Boolean(workspace.connectionId),
@@ -104,6 +119,7 @@ export abstract class OrcaRuntimeWithResolveMobileSessionTerminalCommand extends
     return {
       command: startupPlan.launchCommand,
       env: startupPlan.env,
+      ...(claudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       launchConfig: startupPlan.launchConfig,
       launchAgent: record.agent,
       startupCommandDelivery: startupPlan.startupCommandDelivery,
@@ -121,6 +137,7 @@ export abstract class OrcaRuntimeWithResolveMobileSessionTerminalCommand extends
         command: opts.command,
         env: opts.env,
         envToDelete: opts.envToDelete,
+        ...(opts.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
         launchConfig: opts.launchConfig,
         launchAgent: opts.launchAgent,
         startupCommandDelivery: opts.startupCommandDelivery

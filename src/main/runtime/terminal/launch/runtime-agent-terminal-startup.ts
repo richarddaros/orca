@@ -225,14 +225,25 @@ async function buildRuntimeAgentTerminalStartupOptions(
 
   // Account routing rides over the plan's own env, as a local launch's auth patch does.
   const env = opts.accountEnv ? { ...startupPlan.env, ...opts.accountEnv } : startupPlan.env
-  const explicitPin =
-    opts.explicitClaudeProfilePin === true || isExplicitClaudeProfileAccountEnv(opts.accountEnv)
+  const explicitAccountPin = isExplicitClaudeProfileAccountEnv(opts.accountEnv)
+  const explicitPin = opts.explicitClaudeProfilePin === true || explicitAccountPin
+  // Fork-owned (richarddaros/orca): persist explicit CLAUDE_CONFIG_DIR pin in launchConfig.agentEnv for cold restore.
+  const launchConfig =
+    explicitAccountPin && opts.accountEnv?.CLAUDE_CONFIG_DIR
+      ? {
+          ...startupPlan.launchConfig,
+          agentEnv: {
+            ...startupPlan.launchConfig.agentEnv,
+            CLAUDE_CONFIG_DIR: opts.accountEnv.CLAUDE_CONFIG_DIR
+          }
+        }
+      : startupPlan.launchConfig
   return {
     ...opts,
     command: startupPlan.launchCommand,
     ...(env ? { env } : {}),
     ...(explicitPin ? { explicitClaudeProfilePin: true } : {}),
-    launchConfig: startupPlan.launchConfig,
+    launchConfig,
     launchAgent: agent,
     ...(fallbackPrompt && !opts.onStartupPromptCarry
       ? { startupFollowup: { agent, prompt: fallbackPrompt } }

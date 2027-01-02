@@ -29,6 +29,8 @@ export type CreateWebRuntimeSessionTerminalArgs = {
   trustWorktreeId?: string
   env?: Record<string, string>
   envToDelete?: string[]
+  /** Fork-owned (richarddaros/orca): preserves external Claude profile pins across paired-host terminal creates. */
+  explicitClaudeProfilePin?: boolean
   startupCommandDelivery?: StartupCommandDelivery
   launchConfig?: SleepingAgentLaunchConfig
   launchToken?: string

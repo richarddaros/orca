@@ -29,11 +29,14 @@ export type AiVaultSessionDragPayload = {
   // Why: drag/drop resume must preserve planned env mutations/default args, not just the command.
   env?: Record<string, string>
   envToDelete?: string[]
+  /** Fork-owned (richarddaros/orca): preserves external Claude profile pins across drag-and-drop. */
+  explicitClaudeProfilePin?: boolean
   launchConfig?: SleepingAgentLaunchConfig
   realHomeStartup?: {
     command: string
     env?: Record<string, string>
     envToDelete?: string[]
+    explicitClaudeProfilePin?: boolean
     launchConfig?: SleepingAgentLaunchConfig
   }
 }
@@ -113,6 +116,8 @@ function isSerializedPayload(value: unknown): value is SerializedAiVaultSessionD
       isNonEmptyString(payload.sessionCwd)) &&
     (payload.env === undefined || isStringRecord(payload.env)) &&
     (payload.envToDelete === undefined || isEnvDeletionList(payload.envToDelete)) &&
+    (payload.explicitClaudeProfilePin === undefined ||
+      typeof payload.explicitClaudeProfilePin === 'boolean') &&
     (payload.launchConfig === undefined || isLaunchConfig(payload.launchConfig)) &&
     (payload.realHomeStartup === undefined || isResumeStartup(payload.realHomeStartup))
   )
@@ -129,6 +134,8 @@ function isResumeStartup(
     isNonEmptyString(startup.command) &&
     (startup.env === undefined || isStringRecord(startup.env)) &&
     (startup.envToDelete === undefined || isEnvDeletionList(startup.envToDelete)) &&
+    (startup.explicitClaudeProfilePin === undefined ||
+      typeof startup.explicitClaudeProfilePin === 'boolean') &&
     (startup.launchConfig === undefined || isLaunchConfig(startup.launchConfig))
   )
 }
@@ -186,6 +193,7 @@ export function readAiVaultSessionDragData(
       sessionCwd,
       env,
       envToDelete,
+      explicitClaudeProfilePin,
       launchConfig,
       realHomeStartup
     } = parsed
@@ -201,8 +209,23 @@ export function readAiVaultSessionDragData(
       ...(sessionCwd !== undefined ? { sessionCwd } : {}),
       ...(env ? { env } : {}),
       ...(envToDelete ? { envToDelete } : {}),
+      ...(explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       ...(launchConfig ? { launchConfig } : {}),
-      ...(realHomeStartup ? { realHomeStartup } : {})
+      ...(realHomeStartup
+        ? {
+            realHomeStartup: {
+              command: realHomeStartup.command,
+              ...(realHomeStartup.env ? { env: realHomeStartup.env } : {}),
+              ...(realHomeStartup.envToDelete ? { envToDelete: realHomeStartup.envToDelete } : {}),
+              ...(realHomeStartup.explicitClaudeProfilePin
+                ? { explicitClaudeProfilePin: true }
+                : {}),
+              ...(realHomeStartup.launchConfig
+                ? { launchConfig: realHomeStartup.launchConfig }
+                : {})
+            }
+          }
+        : {})
     }
   } catch {
     return null

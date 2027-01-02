@@ -11,6 +11,7 @@ import {
 } from './ai-vault-resume-startup'
 import { LOCAL_EXECUTION_HOST_ID } from '../../execution-host/execution-host'
 import { managedDataAccountResumeEnv } from '../../agent-launch/environment/managed-data-account-resume'
+import { extractExternalClaudeProfileConfigDir } from '../../agent-accounts/claude/claude-transcript-config-dir'
 import type { AgentStartupShell } from '../../agent-launch/startup/tui-agent-startup-shell'
 
 /** A remote session resumes on its own host's platform; a local one on the target workspace's.
@@ -64,10 +65,16 @@ export function buildAiVaultRemoteResumeStartup(
     return null
   }
   const providerSession = getAiVaultAgentProviderSession(session)
-  const accountEnv = managedDataAccountResumeEnv(session)
+  const claudeProfileConfigDir =
+    session.agent === 'claude' ? extractExternalClaudeProfileConfigDir(session.filePath) : null
+  const accountEnv = {
+    ...managedDataAccountResumeEnv(session),
+    ...(claudeProfileConfigDir ? { CLAUDE_CONFIG_DIR: claudeProfileConfigDir } : {})
+  }
   return {
     command: session.resumeCommand,
     ...(Object.keys(accountEnv).length > 0 ? { env: accountEnv } : {}),
+    ...(claudeProfileConfigDir ? { explicitClaudeProfilePin: true } : {}),
     ...realHomeCodexResumeEnvDeletion(session),
     ...(providerSession ? { providerSession } : {})
   }

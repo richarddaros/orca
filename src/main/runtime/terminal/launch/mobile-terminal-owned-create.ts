@@ -24,6 +24,7 @@ import {
   getHeadlessMobileSessionGroupId
 } from '../surface/mobile-session-layout-projection'
 import { teammateTerminalStart } from '../../session-tabs/person/teammate-workspace-surfaces'
+import { forwardExplicitClaudeProfilePinEnv } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 
 const OWNED_MOBILE_DISPATCH_RECIPE_TTL_MS = 15 * 60_000
 
@@ -115,8 +116,7 @@ export abstract class OrcaRuntimeWithCreateRuntimeOwnedMobileSessionTerminal ext
         command: opts.command,
         ...(opts.shellOverride ? { shellOverride: opts.shellOverride } : {}),
         cwd,
-        env: opts.env,
-        envToDelete: opts.envToDelete,
+        ...forwardExplicitClaudeProfilePinEnv(opts),
         ...(opts.launchConfig ? { launchConfig: opts.launchConfig } : {}),
         ...(opts.launchToken ? { launchToken: opts.launchToken } : {}),
         ...(opts.resumeProviderSession

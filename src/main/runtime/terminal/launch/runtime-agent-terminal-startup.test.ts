@@ -219,19 +219,28 @@ describe('withHostAccountLaunchEnv', () => {
       host
     )
     expect(fromDefaultEnvOnly.env?.CLAUDE_CONFIG_DIR).toBe('/home/dev/custom-default-claude')
+    expect(fromDefaultEnvOnly.launchConfig?.agentEnv).toEqual({
+      CLAUDE_CONFIG_DIR: '/home/dev/custom-default-claude'
+    })
     expect(fromDefaultEnvOnly.explicitClaudeProfilePin).toBeUndefined()
 
     const fromAccountEnvPin = await resolveAgentTerminalCreateOptions(
       scope,
       {
         startupAgent: 'claude',
-        accountEnv: { CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/personal/home' }
+        accountEnv: {
+          CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/personal/home',
+          TRANSIENT_ACCOUNT_VAR: 'do-not-persist'
+        }
       },
       host
     )
     expect(fromAccountEnvPin.env?.CLAUDE_CONFIG_DIR).toBe(
       '/home/dev/.config/orca/claude-profiles/personal/home'
     )
+    expect(fromAccountEnvPin.launchConfig?.agentEnv).toEqual({
+      CLAUDE_CONFIG_DIR: '/home/dev/.config/orca/claude-profiles/personal/home'
+    })
     expect(fromAccountEnvPin.explicitClaudeProfilePin).toBe(true)
   })
 })

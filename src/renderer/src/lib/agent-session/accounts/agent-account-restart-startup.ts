@@ -21,6 +21,7 @@ import type {
   SleepingAgentLaunchConfig
 } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { resolveResumeLaunchRecipe } from '../../../../../shared/agent-launch/choices/resume-launch-recipe'
+import { stripClaudeProfileEnvKeys } from '../../../../../shared/agent-accounts/claude/claude-transcript-config-dir'
 import { resolveAgentLaunchCommand } from '../../../../../shared/agent-launch/startup/tui-agent-launch-command'
 import { resolveStartupShell } from '../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import type { AppState } from '@/store/types'
@@ -93,11 +94,15 @@ export function resolveAgentAccountRestartResumeStartup(
       ? sleeping.launchConfig
       : undefined
   const resumeTarget = resolveAccountRestartLaunchTarget(state, args, projectRuntime)
+  const recipe = resolveResumeLaunchRecipe(launchConfig, agent, providerSession)
+  // Fork-owned (richarddaros/orca): clear persisted Claude profile routing env vars so account-switch restarts target the newly selected account.
+  const agentEnv = agent === 'claude' ? stripClaudeProfileEnvKeys(recipe.agentEnv) : recipe.agentEnv
   const startupPlan = buildAgentResumeStartupPlan({
     agent,
     providerSession,
     cmdOverrides: state.settings?.agentCmdOverrides ?? {},
-    ...resolveResumeLaunchRecipe(launchConfig, agent, providerSession),
+    ...recipe,
+    agentEnv,
     platform: resumeTarget.platform,
     agentHostPlatform: resumeTarget.agentHostPlatform,
     shell: resumeTarget.shell,

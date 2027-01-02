@@ -1,5 +1,5 @@
 import { applyRemoteViewerLaunchEnv } from '../../terminal/launch/remote-viewer-launch-env'
-import { isExplicitClaudeProfileAccountEnv } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
+import { applyExplicitClaudeProfileToStartup } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 import type { RuntimeManagedWorktreeCreateArgs } from '../creation/runtime-managed-worktree-create-types'
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
@@ -55,13 +55,7 @@ export async function resolveManagedWorktreeCreateStartup(
   const resolvedStartupBase = args.startup ?? agentStartup?.startup ?? draftStartup?.startup
   const resolvedStartup =
     !args.startup && draftStartup && args.startupAccountEnv
-      ? {
-          ...draftStartup.startup,
-          env: { ...draftStartup.startup.env, ...args.startupAccountEnv },
-          ...(isExplicitClaudeProfileAccountEnv(args.startupAccountEnv)
-            ? { explicitClaudeProfilePin: true }
-            : {})
-        }
+      ? applyExplicitClaudeProfileToStartup(draftStartup.startup, args.startupAccountEnv)
       : resolvedStartupBase
   const effectiveStartup = resolvedStartup
     ? applyRemoteViewerLaunchEnv(

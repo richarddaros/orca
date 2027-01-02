@@ -253,6 +253,7 @@ export function createRemoteRuntimePtyTransport(
     startupCommandDelivery,
     env,
     envToDelete,
+    explicitClaudeProfilePin,
     launchConfig,
     resumeProviderSession,
     resumeOrigin,
@@ -3786,6 +3787,9 @@ export function createRemoteRuntimePtyTransport(
       const startupCommandDeliveryToSend = options.startupCommandDelivery ?? startupCommandDelivery
       const envToSend = options.env ?? env
       const envToDeleteToSend = options.envToDelete ?? envToDelete
+      // Fork-owned (richarddaros/orca): forward explicitClaudeProfilePin through legacy terminal.create fallbacks.
+      const explicitClaudeProfilePinToSend =
+        options.explicitClaudeProfilePin ?? explicitClaudeProfilePin
       const launchConfigToSend = options.launchConfig ?? launchConfig
       const resumeProviderSessionToSend = options.resumeProviderSession ?? resumeProviderSession
       const launchTokenToSend = options.launchToken ?? launchToken
@@ -3827,6 +3831,7 @@ export function createRemoteRuntimePtyTransport(
           : {}),
         ...(envToSend !== undefined ? { env: envToSend } : {}),
         ...(envToDeleteToSend !== undefined ? { envToDelete: envToDeleteToSend } : {}),
+        ...(explicitClaudeProfilePinToSend === true ? { explicitClaudeProfilePin: true } : {}),
         ...(launchConfigToSend !== undefined ? { launchConfig: launchConfigToSend } : {}),
         ...(resumeProviderSessionToSend !== undefined
           ? { resumeProviderSession: resumeProviderSessionToSend }

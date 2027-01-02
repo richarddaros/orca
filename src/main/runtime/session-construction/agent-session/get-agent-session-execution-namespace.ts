@@ -16,7 +16,14 @@ import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-a
 import { buildAgentResumeStartupPlan } from '../../../../shared/agent-launch/startup/tui-agent-resume-startup'
 import { agentLaunchQuotingShell } from '../../../../shared/agent-launch/startup/agent-launch-runtime'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
-import { withAgentSessionAccountEnv } from '../../agent-session/environment/agent-session-account-env'
+import {
+  isExplicitClaudeProfileAccountEnv,
+  mergeClaudeEnvRespectingExplicitPin
+} from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
+import {
+  resolveClaudeResumeProfilePin,
+  withClaudeResumeProfileEnv
+} from '../../../../shared/agent-accounts/claude/claude-transcript-config-dir'
 import { resolveWslHostAgentResumeInputs } from '../../terminal/launch/wsl-host-agent-terminal-launch'
 import type { SleepingAgentLaunchConfig } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { isTerminalLeafId, makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
@@ -170,18 +177,36 @@ export abstract class OrcaRuntimeWithGetAgentSessionExecutionNamespace extends O
     const isRemote = Boolean(workspace.connectionId)
     const restored =
       request.resumeOrigin === 'saved' ? this.savedRestoreRecipe(workspace.id, request) : undefined
+    const baseAgentEnv = restored
+      ? restored.agentEnv
+      : resolveTuiAgentLaunchEnv(request.agent, settings)
+    // Fork-owned (richarddaros/orca): preserve explicit/external CLAUDE_CONFIG_DIR pins across host-owned resumes without inferring from settings.agentDefaultEnv.
+    const claudeProfilePin =
+      request.agent === 'claude' && isExplicitClaudeProfileAccountEnv(request.accountEnv)
+        ? {
+            configDir: request.accountEnv!.CLAUDE_CONFIG_DIR,
+            explicitClaudeProfilePin: true as const
+          }
+        : resolveClaudeResumeProfilePin({
+            agent: request.agent,
+            agentEnv: restored ? baseAgentEnv : undefined,
+            transcriptPath: identity.providerSession.transcriptPath
+          })
+    const effectiveAgentEnv = withClaudeResumeProfileEnv(baseAgentEnv, claudeProfilePin)
     const startup = buildAgentResumeStartupPlan(
       resolveWslHostAgentResumeInputs({
         agent: request.agent,
         providerSession: identity.providerSession,
         cmdOverrides: settings.agentCmdOverrides ?? {},
-        ...(restored ?? {
-          agentArgs:
-            request.agentArgs !== undefined
-              ? request.agentArgs
-              : resolveTuiAgentLaunchRawArgs(request.agent, settings, undefined, shell),
-          agentEnv: resolveTuiAgentLaunchEnv(request.agent, settings)
-        }),
+        ...(restored
+          ? { ...restored, agentEnv: effectiveAgentEnv }
+          : {
+              agentArgs:
+                request.agentArgs !== undefined
+                  ? request.agentArgs
+                  : resolveTuiAgentLaunchRawArgs(request.agent, settings, undefined, shell),
+              agentEnv: effectiveAgentEnv
+            }),
         ompResumeFilePath: restored?.ompResumeFilePath ?? request.ompResumeFilePath,
         sessionOptions: this.toAgentSessionOptions(request.launchPreferences),
         sessionOptionsOverrideAgentArgs: Boolean(request.launchPreferences),
@@ -196,12 +221,22 @@ export abstract class OrcaRuntimeWithGetAgentSessionExecutionNamespace extends O
     if (_caller.signal?.aborted) {
       throw new Error('client_disconnected')
     }
+    // Fork-owned (richarddaros/orca): keep explicit/external CLAUDE_CONFIG_DIR pins over host accountEnv overlays (e.g. WSL orcad).
+    const env =
+      request.accountEnv && Object.keys(request.accountEnv).length > 0
+        ? mergeClaudeEnvRespectingExplicitPin(
+            startup.env,
+            request.accountEnv,
+            Boolean(claudeProfilePin)
+          )
+        : startup.env
     const terminal = await this.createTerminal(`id:${workspace.id}`, {
       ...(_caller.holder ? { holder: _caller.holder } : {}),
       // Only the agent-session RPC reaches here: the caller's own act.
       wslUserAct: true,
       command: startup.launchCommand,
-      env: withAgentSessionAccountEnv(startup.env, request.accountEnv),
+      env,
+      ...(claudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
       launchConfig: startup.launchConfig,
       startupCommandDelivery: startup.startupCommandDelivery,
       launchAgent: request.agent,

@@ -19,6 +19,7 @@ import { anchorTabOfCreate, mainPlacedAfter } from './mobile-terminal-create-anc
 import type { MobileTerminalCreateOptions } from './mobile-terminal-create'
 import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 import { noteCallerOpenedTerminal } from '../../rpc/server/pairing/paired-terminal-creators'
+import { forwardExplicitClaudeProfilePinEnv } from '../../../claude-accounts/profiles/routing/claude-explicit-profile-pin'
 
 export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends OrcaRuntimeWithMobileChatForkCreate {
   protected abstract resolveMobileSessionTerminalCommand(
@@ -149,8 +150,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
           command: startupCommand.command,
           ...(opts.shellOverride ? { shellOverride: opts.shellOverride } : {}),
           cwd,
-          env: startupCommand.env,
-          envToDelete: startupCommand.envToDelete,
+          ...forwardExplicitClaudeProfilePinEnv(startupCommand),
           startupCommandDelivery: startupCommand.startupCommandDelivery,
           launchAgent: startupCommand.launchAgent,
           ...(opts.trustWorktreeId ? { trustWorktreeId: opts.trustWorktreeId } : {}),
@@ -197,6 +197,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
           cwd,
           ...(startupCommand.env ? { env: startupCommand.env } : {}),
           ...(startupCommand.envToDelete ? { envToDelete: startupCommand.envToDelete } : {}),
+          ...(startupCommand.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
           ...(startupCommand.launchConfig ? { launchConfig: startupCommand.launchConfig } : {}),
           ...(startupCommand.launchAgent ? { launchAgent: startupCommand.launchAgent } : {}),
           ...(opts.trustWorktreeId ? { trustWorktreeId: opts.trustWorktreeId } : {}),
@@ -265,8 +266,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
             command: startupCommand.command,
             ...(opts.shellOverride ? { shellOverride: opts.shellOverride } : {}),
             cwd,
-            env: startupCommand.env,
-            envToDelete: startupCommand.envToDelete,
+            ...forwardExplicitClaudeProfilePinEnv(startupCommand),
             startupCommandDelivery: startupCommand.startupCommandDelivery,
             identity: { tabId: pendingSurface.tab.parentTabId, leafId: pendingSurface.tab.leafId },
             launchAgent: startupCommand.launchAgent,

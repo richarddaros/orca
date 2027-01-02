@@ -3,6 +3,7 @@ import {
   CLAUDE_INJECTED_CONFIG_DIR_ENV,
   CLAUDE_USER_CONFIG_DIR_ENV
 } from '../../../../shared/agent-accounts/claude/claude-profile-routing'
+import { stripClaudeProfileEnvKeys } from '../../../../shared/agent-accounts/claude/claude-transcript-config-dir'
 
 export const EXPLICIT_CLAUDE_PROFILE_STRIPPED_ENV_KEYS = [
   CLAUDE_INJECTED_CONFIG_DIR_ENV,
@@ -47,4 +48,87 @@ export function mergeClaudeEnvRespectingExplicitPin<Env extends Record<string, s
   delete merged[CLAUDE_INJECTED_CONFIG_DIR_ENV]
   delete merged[CLAUDE_USER_CONFIG_DIR_ENV]
   return merged
+}
+
+/**
+ * Merges `accountEnv` into a worktree startup payload and persists an explicit `CLAUDE_CONFIG_DIR`
+ * pin inside `launchConfig.agentEnv` without leaking transient account env keys.
+ */
+export function applyExplicitClaudeProfileToStartup<
+  Startup extends {
+    env?: Record<string, string>
+    launchConfig?: {
+      agentCommand?: string
+      agentArgs: string
+      agentEnv: Record<string, string>
+      ompResumeFilePath?: string
+    }
+    explicitClaudeProfilePin?: boolean
+  }
+>(startup: Startup, accountEnv: Readonly<Record<string, string>>): Startup {
+  const explicitPin = isExplicitClaudeProfileAccountEnv(accountEnv)
+  const configDir = explicitPin ? accountEnv.CLAUDE_CONFIG_DIR : undefined
+  return {
+    ...startup,
+    env: { ...startup.env, ...accountEnv },
+    ...(configDir && startup.launchConfig
+      ? {
+          launchConfig: {
+            ...startup.launchConfig,
+            agentEnv: {
+              ...startup.launchConfig.agentEnv,
+              CLAUDE_CONFIG_DIR: configDir
+            }
+          }
+        }
+      : {}),
+    ...(explicitPin ? { explicitClaudeProfilePin: true } : {})
+  }
+}
+
+/** Forwards env, envToDelete, and optional explicitClaudeProfilePin into createTerminal options. */
+export function forwardExplicitClaudeProfilePinEnv(opts: {
+  env?: Record<string, string>
+  envToDelete?: string[]
+  explicitClaudeProfilePin?: boolean
+}): {
+  env?: Record<string, string>
+  envToDelete?: string[]
+  explicitClaudeProfilePin?: true
+} {
+  return {
+    env: opts.env,
+    envToDelete: opts.envToDelete,
+    ...(opts.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true as const } : {})
+  }
+}
+
+/** Strips per-session CLAUDE_CONFIG_DIR pins so an intentional account-switch restart lands on the newly selected account. */
+export function stripClaudeProfilePinForAccountSwitch<
+  Resume extends {
+    env?: Record<string, string>
+    launchConfig?: {
+      agentCommand?: string
+      agentArgs: string
+      agentEnv: Record<string, string>
+      ompResumeFilePath?: string
+    }
+    explicitClaudeProfilePin?: boolean
+  }
+>(
+  resume: Resume
+): Omit<Resume, 'explicitClaudeProfilePin'> & { explicitClaudeProfilePin?: boolean } {
+  const { explicitClaudeProfilePin: _pin, ...rest } = resume
+  const env = resume.env ? stripClaudeProfileEnvKeys(resume.env) : undefined
+  const launchConfig = resume.launchConfig
+    ? {
+        ...resume.launchConfig,
+        agentEnv: stripClaudeProfileEnvKeys(resume.launchConfig.agentEnv)
+      }
+    : undefined
+  return {
+    ...rest,
+    ...(env ? { env } : {}),
+    ...(launchConfig ? { launchConfig } : {})
+  }
 }

@@ -164,6 +164,7 @@ export function VaultSessionRow({
         sessionCwd: session.cwd ?? null,
         ...(resumeStartup.env ? { env: resumeStartup.env } : {}),
         ...(resumeStartup.envToDelete ? { envToDelete: resumeStartup.envToDelete } : {}),
+        ...(resumeStartup.explicitClaudeProfilePin ? { explicitClaudeProfilePin: true } : {}),
         ...(resumeStartup.launchConfig ? { launchConfig: resumeStartup.launchConfig } : {}),
         ...(session.structuredSession ? {} : { realHomeStartup: realHomeResumeStartup })
       })
